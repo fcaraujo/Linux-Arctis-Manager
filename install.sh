@@ -98,8 +98,54 @@ function superuserdo() {
     fi
 }
 
+# Function to ensure a directory exists with correct user ownership
+# For USER_INSTALL mode, creates directories as user and fixes ownership if needed
+function ensure_user_dir() {
+    local dir_path="$1"
+
+    if [ -n "${USER_INSTALL}" ]; then
+        # Create directory as user (not root)
+        mkdir -p "${dir_path}" 2>/dev/null
+
+        # Check if directory exists and is owned by root
+        if [ -d "${dir_path}" ]; then
+            local dir_owner=$(stat -c '%U' "${dir_path}" 2>/dev/null || stat -f '%Su' "${dir_path}" 2>/dev/null)
+            if [ "${dir_owner}" = "root" ]; then
+                echo "  → Fixing ownership of ${dir_path} (currently root-owned)"
+                sudo chown -R ${USER}:${USER} "${dir_path}"
+            fi
+
+            # Verify we can write to it
+            if [ ! -w "${dir_path}" ]; then
+                echo "ERROR: Cannot write to ${dir_path} even after ownership fix"
+                ls -ld "${dir_path}"
+                return 1
+            fi
+        else
+            echo "ERROR: Failed to create directory ${dir_path}"
+            return 1
+        fi
+    else
+        # System-wide install, use superuserdo
+        superuserdo mkdir -p "${dir_path}"
+    fi
+
+    return 0
+}
+
 function install() {
     echo "Installing Arctis Manager..."
+
+    # For USER_INSTALL mode, ensure ~/.local has correct ownership
+    if [ -n "${USER_INSTALL}" ] && [ "${chroot_path}" == "" ]; then
+        if [ -d "${HOME}/.local" ]; then
+            local local_owner=$(stat -c '%U' "${HOME}/.local" 2>/dev/null || stat -f '%Su' "${HOME}/.local" 2>/dev/null)
+            if [ "${local_owner}" = "root" ]; then
+                echo "Fixing ownership of ~/.local directory (currently root-owned)..."
+                sudo chown -R ${USER}:${USER} "${HOME}/.local"
+            fi
+        fi
+    fi
 
     echo "Running pyinstaller to generate binary files"
     echo "Creating isolated build environment..."
@@ -171,11 +217,11 @@ function install() {
 
     echo "Build completed successfully!"
 
-    # Create installation directories
+    # Create installation directories with proper ownership
     echo "Creating installation directories..."
-    superuserdo mkdir -p "${bin_dir}" || { echo "ERROR: Failed to create ${bin_dir}"; exit 1; }
-    superuserdo mkdir -p "${applications_dir}" || { echo "ERROR: Failed to create ${applications_dir}"; exit 1; }
-    superuserdo mkdir -p "${icons_dir}" || { echo "ERROR: Failed to create ${icons_dir}"; exit 1; }
+    ensure_user_dir "${bin_dir}" || exit 1
+    ensure_user_dir "${applications_dir}" || exit 1
+    ensure_user_dir "${icons_dir}" || exit 1
 
     echo "Installing binaries in ${bin_dir}"
     for file in "${bin_files[@]}"; do
@@ -215,7 +261,7 @@ function install() {
     if [ "${chroot_path}" == "" ]; then
         systemctl --user disable --now "$(basename ${systemd_service_file})" 2>/dev/null
     fi
-    superuserdo mkdir -p "${systemd_dir}" || { echo "ERROR: Failed to create ${systemd_dir}"; exit 1; }
+    ensure_user_dir "${systemd_dir}" || exit 1
     superuserdo cp "${systemd_service_file}" "${systemd_dir}" || { echo "ERROR: Failed to copy systemd service"; exit 1; }
     if [ "${chroot_path}" == "" ]; then
         if [ -n "${USER_INSTALL}" ]; then

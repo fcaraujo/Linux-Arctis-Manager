@@ -64,10 +64,18 @@ cd Linux-Arctis-Manager
 
 The installer will:
 1. ✅ Auto-detect you're on an atomic distro
-2. ✅ Install everything to `~/.local` (survives updates)
-3. ✅ Place udev rules in `/etc/udev/rules.d/` (persists across updates)
-4. ✅ Set up systemd user service
-5. ✅ Show you helpful post-install instructions
+2. ✅ Check and fix `~/.local` ownership (if needed)
+3. ✅ Build binaries in isolated Python venv
+4. ✅ Install everything to `~/.local` (survives updates)
+5. ✅ Create directories with correct user ownership
+6. ✅ Place udev rules in `/etc/udev/rules.d/` (persists across updates)
+7. ✅ Set up systemd user service
+8. ✅ Show you helpful post-install instructions
+
+**During installation you may see:**
+- `"Fixing ownership of ~/.local directory (currently root-owned)..."` - Normal if you ran previous installs with sudo
+- `"→ Fixing ownership of /home/user/.local/share/icons/..."` - Fixing individual root-owned subdirectories
+- Sudo password prompt for udev rules - Expected and required
 
 ## What Gets Installed
 
@@ -270,27 +278,39 @@ systemctl --user status pipewire pipewire-pulse
 
 If you see "Permission denied" errors when copying files to `~/.local`:
 
-**Root cause:** Parent directories don't exist yet or have incorrect permissions.
+**Root cause:** Directories in `~/.local` are owned by root instead of your user.
 
-**Solution:**
-The installer now creates all necessary directories before copying files. If you still see errors:
+This can happen if you previously ran commands with `sudo` that created directories in `~/.local` (like `sudo mkdir -p ~/.local/share/icons/...`).
+
+**Automatic Fix:**
+The installer now **automatically detects and fixes** root-owned directories:
+
+1. Checks if `~/.local` is owned by root
+2. If yes, runs `sudo chown -R $USER:$USER ~/.local`
+3. Creates all subdirectories as your user (not root)
+4. Verifies write permissions before copying files
+
+**If you still see errors:**
 
 ```bash
-# Manually create the directory structure
-mkdir -p ~/.local/bin
-mkdir -p ~/.local/share/applications
-mkdir -p ~/.local/share/icons/hicolor/scalable/apps
-mkdir -p ~/.local/share/systemd/user
+# Check ownership of ~/.local tree
+ls -la ~/.local
+ls -la ~/.local/share
 
-# Verify permissions (should be user-owned)
-ls -ld ~/.local ~/.local/share ~/.local/bin
+# Look for root-owned directories (should show your username)
+find ~/.local -user root 2>/dev/null
 
-# If ownership is wrong, fix it
-chown -R $USER:$USER ~/.local
+# If found, fix ownership manually
+sudo chown -R $USER:$USER ~/.local
 
 # Re-run installation
 ./install.sh
 ```
+
+**Understanding the issue:**
+- ✅ **Correct**: `~/.local` and all subdirectories owned by your user
+- ❌ **Wrong**: Any directory owned by `root` inside `~/.local`
+- The installer now ensures this is always correct!
 
 **For udev rules** (`/etc/udev/rules.d/`), sudo is required:
 - This is expected and normal
