@@ -58,36 +58,36 @@ udev_rules_file="udev/91-steelseries-arctis.rules"
 desktop_file="ArctisManager.desktop"
 icon_file="arctis_manager/images/steelseries_logo.svg"
 
-# Install directories
+# Install directories (no trailing slashes for consistency)
 if [ -n "${USER_INSTALL}" ]; then
     # User-local paths for atomic distros
-    applications_dir="${chroot_path}${install_prefix}/share/applications/"
-    icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps/"
+    applications_dir="${chroot_path}${install_prefix}/share/applications"
+    icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps"
     bin_dir="${chroot_path}${install_prefix}/bin"
-    udev_dir="${chroot_path}/etc/udev/rules.d/"
-    systemd_dir="${chroot_path}${install_prefix}/share/systemd/user/"
+    udev_dir="${chroot_path}/etc/udev/rules.d"
+    systemd_dir="${chroot_path}${install_prefix}/share/systemd/user"
 else
     # Traditional system-wide paths
-    applications_dir="${chroot_path}${install_prefix}/share/applications/"
+    applications_dir="${chroot_path}${install_prefix}/share/applications"
 
     # Icon location depends on prefix
     if [ "${install_prefix}" = "/usr" ]; then
-        icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps/"
+        icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps"
     else
-        icons_dir="${chroot_path}/usr/share/icons/hicolor/scalable/apps/"
+        icons_dir="${chroot_path}/usr/share/icons/hicolor/scalable/apps"
     fi
 
     bin_dir="${chroot_path}${install_prefix}/bin"
 
     # Udev rules location depends on udev_location
     if [ "${udev_location}" = "etc" ]; then
-        udev_dir="${chroot_path}/etc/udev/rules.d/"
+        udev_dir="${chroot_path}/etc/udev/rules.d"
     else
-        udev_dir="${chroot_path}/usr/lib/udev/rules.d/"
+        udev_dir="${chroot_path}/usr/lib/udev/rules.d"
     fi
 
     # Systemd user units for system-wide installation
-    systemd_dir="${chroot_path}/usr/lib/systemd/user/"
+    systemd_dir="${chroot_path}/usr/lib/systemd/user"
 fi
 
 function superuserdo() {
@@ -100,10 +100,6 @@ function superuserdo() {
 
 function install() {
     echo "Installing Arctis Manager..."
-
-    superuserdo mkdir -p "${bin_dir}"
-    superuserdo mkdir -p "${applications_dir}"
-    superuserdo mkdir -p "${icons_dir}"
 
     echo "Running pyinstaller to generate binary files"
     echo "Creating isolated build environment..."
@@ -175,19 +171,26 @@ function install() {
 
     echo "Build completed successfully!"
 
+    # Create installation directories
+    echo "Creating installation directories..."
+    superuserdo mkdir -p "${bin_dir}" || { echo "ERROR: Failed to create ${bin_dir}"; exit 1; }
+    superuserdo mkdir -p "${applications_dir}" || { echo "ERROR: Failed to create ${applications_dir}"; exit 1; }
+    superuserdo mkdir -p "${icons_dir}" || { echo "ERROR: Failed to create ${icons_dir}"; exit 1; }
+
     echo "Installing binaries in ${bin_dir}"
     for file in "${bin_files[@]}"; do
         dest_file="${bin_dir}/$(basename "${file}")"
-        superuserdo cp "${file}" "${dest_file}"
+        superuserdo cp "${file}" "${dest_file}" || { echo "ERROR: Failed to copy ${file}"; exit 1; }
+        superuserdo chmod +x "${dest_file}"
     done
 
     echo "Installing desktop file in ${applications_dir}"
     dest_file="${applications_dir}/$(basename "${desktop_file}")"
-    superuserdo cp "${desktop_file}" "${dest_file}"
+    superuserdo cp "${desktop_file}" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; exit 1; }
 
     echo "Installing icon file in ${icons_dir}"
     dest_file="${icons_dir}/arctis_manager.svg"
-    superuserdo cp "${icon_file}" "${dest_file}"
+    superuserdo cp "${icon_file}" "${dest_file}" || { echo "ERROR: Failed to copy icon file"; exit 1; }
 
     # Udev rules
     echo "Installing udev rules."
@@ -212,8 +215,8 @@ function install() {
     if [ "${chroot_path}" == "" ]; then
         systemctl --user disable --now "$(basename ${systemd_service_file})" 2>/dev/null
     fi
-    superuserdo mkdir -p "${systemd_dir}"
-    superuserdo cp "${systemd_service_file}" "${systemd_dir}"
+    superuserdo mkdir -p "${systemd_dir}" || { echo "ERROR: Failed to create ${systemd_dir}"; exit 1; }
+    superuserdo cp "${systemd_service_file}" "${systemd_dir}" || { echo "ERROR: Failed to copy systemd service"; exit 1; }
     if [ "${chroot_path}" == "" ]; then
         if [ -n "${USER_INSTALL}" ]; then
             # For user installs, enable the service from ~/.local/share/systemd/user/

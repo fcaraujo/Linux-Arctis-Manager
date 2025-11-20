@@ -266,6 +266,37 @@ pactl info
 systemctl --user status pipewire pipewire-pulse
 ```
 
+#### Permission Denied errors during installation
+
+If you see "Permission denied" errors when copying files to `~/.local`:
+
+**Root cause:** Parent directories don't exist yet or have incorrect permissions.
+
+**Solution:**
+The installer now creates all necessary directories before copying files. If you still see errors:
+
+```bash
+# Manually create the directory structure
+mkdir -p ~/.local/bin
+mkdir -p ~/.local/share/applications
+mkdir -p ~/.local/share/icons/hicolor/scalable/apps
+mkdir -p ~/.local/share/systemd/user
+
+# Verify permissions (should be user-owned)
+ls -ld ~/.local ~/.local/share ~/.local/bin
+
+# If ownership is wrong, fix it
+chown -R $USER:$USER ~/.local
+
+# Re-run installation
+./install.sh
+```
+
+**For udev rules** (`/etc/udev/rules.d/`), sudo is required:
+- This is expected and normal
+- The installer will prompt for your password
+- These rules persist across all system updates
+
 ## Uninstalling
 
 To remove Arctis Manager:
