@@ -34,17 +34,30 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}
 
 # execute the install script (with chroot feature)
+# Use /usr prefix for RPM packages (not /usr/local)
 export CHROOT=%{buildroot}
-export PREFIX="/usr/local"
+export PREFIX="/usr"
 bash install.sh
 
 %files
-/usr/lib/udev/rules.d/91-steelseries-arctis.rules
-/usr/lib/systemd/user/arctis-manager.service
-/usr/local/bin/arctis-manager
-/usr/local/bin/arctis-manager-launcher
-/usr/local/share/applications/ArctisManager.desktop
-/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg
+/etc/udev/rules.d/91-steelseries-arctis.rules
+%{_userunitdir}/arctis-manager.service
+%{_bindir}/arctis-manager
+%{_bindir}/arctis-manager-launcher
+%{_datadir}/applications/ArctisManager.desktop
+%{_datadir}/icons/hicolor/scalable/apps/arctis_manager.svg
+
+%post
+# Reload udev rules after installation
+udevadm control --reload-rules >/dev/null 2>&1 || :
+udevadm trigger >/dev/null 2>&1 || :
+
+%postun
+# Reload udev rules after uninstallation
+if [ $1 -eq 0 ]; then
+    udevadm control --reload-rules >/dev/null 2>&1 || :
+    udevadm trigger >/dev/null 2>&1 || :
+fi
 
 %changelog
 * Mon Jan 13 2025 Giacomo Furlan <giacomo@giacomofurlan.name> - 1.6.1-1

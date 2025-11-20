@@ -17,29 +17,86 @@ This project aims to fill the gap, allowing the user to easily manage his/her ow
 
 The software is based on the following prerequisites:
 
-- PulseAudio (very common in modern Linux distributions), including the `pactl` command line (perhaps not installed by default, possibly the `pulseaudio-utils` system package)
-- Python 3.9+ with `pip` installed
-- Python modules (they will be installed automatically in the install directory via pip)
+- PulseAudio/PipeWire (PipeWire with PulseAudio compatibility works perfectly on Bazzite)
+- `pactl` command line tool (included in `pulseaudio-utils` or `pipewire-pulseaudio`)
+- Python 3.9+ with `pip` installed (for building; not needed if using pre-built binaries)
+- Python modules (bundled in PyInstaller binaries):
   - [dbus-next](https://github.com/altdesktop/python-dbus-next) - DBus library
   - [PyUSB](https://pyusb.github.io/pyusb/) - USB communication library
   - [qasync](https://github.com/CabbageDevelopment/qasync) - seamless async integration with Qt applications
-  - [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) (suggested: globally due to its size) - Qt6 bindings for UI parts
+  - [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) - Qt6 bindings for UI parts
 
-### Execution
+### Installation Methods
 
-In order to install the application, simply run `./install.sh` (as user, not as root). In order to uninstall, prepend `UNINSTALL= `, i.e. `UNINSTALL= ./install.sh`.
+#### 🎮 For Bazzite / Fedora Atomic / Immutable Distros (Recommended)
 
-An optional `PREFIX` variable can be defined to install the software in a custom location (default: `/usr/local`)
+> **📖 Bazzite/Atomic users**: See [BAZZITE.md](BAZZITE.md) for comprehensive installation guide, troubleshooting, and atomic distro best practices.
+
+The installer **automatically detects** atomic/immutable distributions and installs to `~/.local`:
+
+```bash
+./install.sh
+```
+
+This user-local installation:
+- ✅ Survives system updates and rebases
+- ✅ Requires no system modifications (except udev rules in `/etc`)
+- ✅ Works without layering packages
+- ✅ Can be uninstalled with `UNINSTALL=1 ./install.sh`
+
+**Important for Bazzite users:**
+- Ensure `~/.local/bin` is in your PATH (usually automatic)
+- Udev rules are installed to `/etc/udev/rules.d/` (persists across updates)
+- Systemd user service auto-starts on device connection
+- After install, unplug and replug your headset to activate
+
+#### 📦 For Traditional Linux Distributions
+
+Standard system-wide installation:
+
+```bash
+./install.sh
+```
+
+Or with custom prefix:
+
+```bash
+PREFIX=/opt/arctis ./install.sh
+```
+
+To uninstall:
+
+```bash
+UNINSTALL=1 ./install.sh
+```
+
+#### 🔧 Advanced: Force Installation Mode
+
+Override automatic detection:
+
+```bash
+# Force user-local installation (even on non-atomic distros)
+USER_INSTALL=1 ./install.sh
+
+# Force system-wide installation (not recommended on atomic distros!)
+USER_INSTALL=0 PREFIX=/usr/local ./install.sh
+```
 
 #### Installed files
 
-The following parts will be installed:
-- `/usr/lib/udev/rules.d/`: udev rules to set the ownership of the `/dev` device and to create a `/dev/steelseries/arctis` symlink to trigger the service (see below). The ownership part is not perfect for multi-users setups, but I'm working on it.
-- `/usr/lib/systemd/user/`: user space's systemd service, which starts up at device plugin (or user's login) and shuts down at device plug-out (or user's log off).
-- `/usr/local/lib/arctis-manager` (or `$PREFIX/lib/arctis-manager`): the Python application, including the service which communicates to the device, and a system tray icon which will display all the available information. If any setting is configurable software-side, the system tray app will show the relative action to open the settings menu.
-- `/usr/local/bin/arctis-manager` (or `$PREFIX/bin/arctis-manager`): a bash script to start the service.
-- `/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg`: the desktop application's icon.
-- `/usr/local/share/applications/ArctisManager.desktop` (or `$PREFIX/share/applications/ArctisManager.desktop`): the desktop application's definition file.
+**For Bazzite/Atomic distros (user-local mode):**
+- `/etc/udev/rules.d/91-steelseries-arctis.rules`: udev rules (persists across updates)
+- `~/.local/share/systemd/user/arctis-manager.service`: user systemd service
+- `~/.local/bin/arctis-manager` and `arctis-manager-launcher`: application binaries
+- `~/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg`: app icon
+- `~/.local/share/applications/ArctisManager.desktop`: desktop entry
+
+**For traditional distros (system-wide mode):**
+- `/usr/lib/udev/rules.d/` or `/etc/udev/rules.d/`: udev rules to set device ownership and create `/dev/steelseries/arctis` symlink
+- `/usr/lib/systemd/user/`: user systemd service (starts on device plugin, stops on device removal)
+- `$PREFIX/bin/arctis-manager`: application binaries (default: `/usr/local/bin`)
+- `/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg`: app icon
+- `$PREFIX/share/applications/ArctisManager.desktop`: desktop entry
 
 ## Screenshots
 

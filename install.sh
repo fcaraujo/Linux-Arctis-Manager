@@ -1,13 +1,52 @@
 #!/usr/bin/env bash
 
-if [ -z "${PREFIX}" ]; then
-    install_prefix=/usr/local
-else
-    install_prefix=${PREFIX}
+# Detect if we're on an atomic/immutable distro
+is_atomic_distro() {
+    [ -f /etc/ostree/remotes.d/fedora.conf ] || \
+    [ -f /etc/ostree/remotes.d/fedora-atomic.conf ] || \
+    [ -d /sysroot/ostree ] || \
+    grep -q "ostree" /proc/cmdline 2>/dev/null
+}
+
+# Auto-detect atomic distro and set user mode unless explicitly overridden
+if [ -z "${USER_INSTALL}" ] && [ -z "${CHROOT}" ]; then
+    if is_atomic_distro; then
+        echo "Detected atomic/immutable distro (OSTree-based)"
+        echo "Enabling user-local installation mode (USER_INSTALL=1)"
+        echo "This installs to ~/.local and is compatible with Bazzite/Fedora Atomic"
+        echo ""
+        USER_INSTALL=1
+    fi
 fi
 
-if [ -x "${CHROOT}" ]; then
+# Determine installation mode and paths
+if [ -n "${USER_INSTALL}" ]; then
+    # User-local installation for atomic distros (Bazzite, Fedora Atomic, etc.)
+    install_prefix="${HOME}/.local"
+    use_sudo=0
+    udev_location="etc" # /etc/udev/rules.d/ is writable on atomic distros
+    systemd_location="user"
+    echo "Installing in USER mode to ${install_prefix}"
+elif [ -z "${PREFIX}" ]; then
+    install_prefix=/usr/local
+    use_sudo=1
+    udev_location="usr"
+    systemd_location="system"
+else
+    install_prefix=${PREFIX}
+    use_sudo=1
+    # For /usr prefix (RPM packages), use /etc for udev rules
+    if [ "${PREFIX}" = "/usr" ]; then
+        udev_location="etc"
+    else
+        udev_location="usr"
+    fi
+    systemd_location="system"
+fi
+
+if [ -n "${CHROOT}" ]; then
     chroot_path="${CHROOT%/}"
+    use_sudo=0
 else
     chroot_path=""
 fi
@@ -20,14 +59,39 @@ desktop_file="ArctisManager.desktop"
 icon_file="arctis_manager/images/steelseries_logo.svg"
 
 # Install directories
-applications_dir="${chroot_path}${install_prefix}/share/applications/"
-icons_dir="${chroot_path}/usr/share/icons/hicolor/scalable/apps/"
-bin_dir="${chroot_path}${install_prefix}/bin"
-udev_dir="${chroot_path}/usr/lib/udev/rules.d/"
-systemd_dir="${chroot_path}/usr/lib/systemd/user/"
+if [ -n "${USER_INSTALL}" ]; then
+    # User-local paths for atomic distros
+    applications_dir="${chroot_path}${install_prefix}/share/applications/"
+    icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps/"
+    bin_dir="${chroot_path}${install_prefix}/bin"
+    udev_dir="${chroot_path}/etc/udev/rules.d/"
+    systemd_dir="${chroot_path}${install_prefix}/share/systemd/user/"
+else
+    # Traditional system-wide paths
+    applications_dir="${chroot_path}${install_prefix}/share/applications/"
+
+    # Icon location depends on prefix
+    if [ "${install_prefix}" = "/usr" ]; then
+        icons_dir="${chroot_path}${install_prefix}/share/icons/hicolor/scalable/apps/"
+    else
+        icons_dir="${chroot_path}/usr/share/icons/hicolor/scalable/apps/"
+    fi
+
+    bin_dir="${chroot_path}${install_prefix}/bin"
+
+    # Udev rules location depends on udev_location
+    if [ "${udev_location}" = "etc" ]; then
+        udev_dir="${chroot_path}/etc/udev/rules.d/"
+    else
+        udev_dir="${chroot_path}/usr/lib/udev/rules.d/"
+    fi
+
+    # Systemd user units for system-wide installation
+    systemd_dir="${chroot_path}/usr/lib/systemd/user/"
+fi
 
 function superuserdo() {
-    if [ "${chroot_path}" != "" ]; then
+    if [ "${chroot_path}" != "" ] || [ "${use_sudo}" = "0" ]; then
         $@
     else
         sudo $@
@@ -67,8 +131,17 @@ function install() {
     superuserdo mkdir -p "${udev_dir}"
     superuserdo cp "${udev_rules_file}" "${udev_dir}"
     if [ "${chroot_path}" == "" ]; then
-        superuserdo udevadm control --reload
-        superuserdo udevadm trigger
+        if [ -n "${USER_INSTALL}" ]; then
+            # On atomic distros, udev rules in /etc need sudo
+            echo "NOTE: udev rules require sudo to install to /etc/udev/rules.d/"
+            sudo mkdir -p /etc/udev/rules.d/
+            sudo cp "${udev_rules_file}" /etc/udev/rules.d/
+            sudo udevadm control --reload
+            sudo udevadm trigger
+        else
+            superuserdo udevadm control --reload
+            superuserdo udevadm trigger
+        fi
     fi
 
     # SystemD service
@@ -79,7 +152,39 @@ function install() {
     superuserdo mkdir -p "${systemd_dir}"
     superuserdo cp "${systemd_service_file}" "${systemd_dir}"
     if [ "${chroot_path}" == "" ]; then
-        systemctl --user enable --now "$(basename ${systemd_service_file})"
+        if [ -n "${USER_INSTALL}" ]; then
+            # For user installs, enable the service from ~/.local/share/systemd/user/
+            systemctl --user daemon-reload
+            systemctl --user enable --now "$(basename ${systemd_service_file})"
+        else
+            systemctl --user enable --now "$(basename ${systemd_service_file})"
+        fi
+    fi
+
+    # Post-install instructions for atomic distros
+    if [ -n "${USER_INSTALL}" ] && [ "${chroot_path}" == "" ]; then
+        echo ""
+        echo "=========================================="
+        echo "Installation complete for atomic distro!"
+        echo "=========================================="
+        echo ""
+        echo "Installed to: ${install_prefix}"
+        echo ""
+        echo "IMPORTANT NOTES FOR BAZZITE/ATOMIC DISTROS:"
+        echo "1. Binaries are in ${bin_dir}"
+        echo "   - Make sure ${bin_dir} is in your \$PATH"
+        echo "   - Add to ~/.bashrc if needed: export PATH=\"\$HOME/.local/bin:\$PATH\""
+        echo ""
+        echo "2. The systemd service has been enabled"
+        echo "   - Check status: systemctl --user status arctis-manager.service"
+        echo ""
+        echo "3. Udev rules installed to /etc/udev/rules.d/"
+        echo "   - These persist across system updates"
+        echo "   - Unplug and replug your device to activate"
+        echo ""
+        echo "4. This installation survives system updates!"
+        echo "=========================================="
+        echo ""
     fi
 }
 
@@ -88,25 +193,41 @@ function uninstall() {
     echo
 
     echo "Removing udev rules."
-    sudo rm -rf "${udev_dir}/$(basename ${udev_rules_file})" 2>/dev/null
+    if [ -n "${USER_INSTALL}" ]; then
+        sudo rm -f /etc/udev/rules.d/$(basename ${udev_rules_file}) 2>/dev/null
+        sudo udevadm control --reload 2>/dev/null
+        sudo udevadm trigger 2>/dev/null
+    else
+        superuserdo rm -f "${udev_dir}/$(basename ${udev_rules_file})" 2>/dev/null
+    fi
 
     echo "Removing user systemd service."
     # systemd service
     systemctl --user disable --now "$(basename ${systemd_service_file})" 2>/dev/null
-    sudo rm -rf "${systemd_dir}/$(basename ${systemd_service_file})" 2>/dev/null
+    if [ -n "${USER_INSTALL}" ]; then
+        rm -f "${systemd_dir}/$(basename ${systemd_service_file})" 2>/dev/null
+        systemctl --user daemon-reload
+    else
+        superuserdo rm -f "${systemd_dir}/$(basename ${systemd_service_file})" 2>/dev/null
+    fi
 
     echo "Removing desktop file."
-    sudo rm -rf "${applications_dir}/$(basename ${desktop_file})" 2>/dev/null
+    superuserdo rm -f "${applications_dir}/$(basename ${desktop_file})" 2>/dev/null
 
     echo "Removing icon file."
-    sudo rm -rf "${icons_dir}/arctis_manager.svg" 2>/dev/null
+    superuserdo rm -f "${icons_dir}/arctis_manager.svg" 2>/dev/null
 
-    # Remove the custom lib dir
-    echo "Removing application data."
-    sudo rm -rf "${lib_dir}" 2>/dev/null
+    # Remove binaries
+    echo "Removing binaries."
     for file in "${bin_files[@]}"; do
-        sudo rm -rf "${bin_dir}/$(basename "${file}")" 2>/dev/null
+        superuserdo rm -f "${bin_dir}/$(basename "${file}")" 2>/dev/null
     done
+
+    if [ -n "${USER_INSTALL}" ]; then
+        echo ""
+        echo "Uninstallation complete!"
+        echo "Note: ~/.local directories are preserved (may contain other apps)"
+    fi
 }
 
 # Uninstall previous version
