@@ -1,0 +1,233 @@
+./install.sh
+Detected atomic/immutable distro (OSTree-based)
+Enabling user-local installation mode (USER_INSTALL=1)
+This installs to ~/.local and is compatible with Bazzite/Fedora Atomic
+
+Installing in USER mode to /home/baz/.local
+Installing Arctis Manager...
+Running pyinstaller to generate binary files
+Creating isolated build environment...
+Installing build dependencies...
+Requirement already satisfied: pip in ./.build-venv/lib/python3.14/site-packages (25.3)
+Collecting wheel
+  Downloading wheel-0.45.1-py3-none-any.whl.metadata (2.3 kB)
+Collecting setuptools
+  Using cached setuptools-80.9.0-py3-none-any.whl.metadata (6.6 kB)
+Downloading wheel-0.45.1-py3-none-any.whl (72 kB)
+Using cached setuptools-80.9.0-py3-none-any.whl (1.2 MB)
+Installing collected packages: wheel, setuptools
+Successfully installed setuptools-80.9.0 wheel-0.45.1
+Collecting pyinstaller
+  Downloading pyinstaller-6.16.0-py3-none-manylinux2014_x86_64.whl.metadata (8.5 kB)
+Collecting altgraph (from pyinstaller)
+  Downloading altgraph-0.17.4-py2.py3-none-any.whl.metadata (7.3 kB)
+Collecting packaging>=22.0 (from pyinstaller)
+  Using cached packaging-25.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting pyinstaller-hooks-contrib>=2025.8 (from pyinstaller)
+  Downloading pyinstaller_hooks_contrib-2025.9-py3-none-any.whl.metadata (16 kB)
+Requirement already satisfied: setuptools>=42.0.0 in ./.build-venv/lib/python3.14/site-packages (from pyinstaller) (80.9.0)
+Downloading pyinstaller-6.16.0-py3-none-manylinux2014_x86_64.whl (733 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 733.8/733.8 kB 12.9 MB/s  0:00:00
+Using cached packaging-25.0-py3-none-any.whl (66 kB)
+Downloading pyinstaller_hooks_contrib-2025.9-py3-none-any.whl (444 kB)
+Downloading altgraph-0.17.4-py2.py3-none-any.whl (21 kB)
+Installing collected packages: altgraph, packaging, pyinstaller-hooks-contrib, pyinstaller
+Successfully installed altgraph-0.17.4 packaging-25.0 pyinstaller-6.16.0 pyinstaller-hooks-contrib-2025.9
+Collecting dbus-next==0.2.3 (from -r requirements.txt (line 2))
+  Downloading dbus_next-0.2.3-py3-none-any.whl.metadata (7.0 kB)
+Collecting PyQt6==6.8.0 (from -r requirements.txt (line 3))
+  Downloading PyQt6-6.8.0-cp39-abi3-manylinux_2_35_x86_64.whl.metadata (2.1 kB)
+Collecting pyusb==1.3.0 (from -r requirements.txt (line 4))
+  Downloading pyusb-1.3.0-py3-none-any.whl.metadata (2.5 kB)
+Collecting qasync==0.27.1 (from -r requirements.txt (line 5))
+  Downloading qasync-0.27.1-py3-none-any.whl.metadata (4.2 kB)
+Collecting PyQt6-sip<14,>=13.8 (from PyQt6==6.8.0->-r requirements.txt (line 3))
+  Downloading pyqt6_sip-13.10.2-cp314-cp314-manylinux_2_5_x86_64.manylinux1_x86_64.whl.metadata (494 bytes)
+Collecting PyQt6-Qt6<6.9.0,>=6.8.0 (from PyQt6==6.8.0->-r requirements.txt (line 3))
+  Downloading PyQt6_Qt6-6.8.2-py3-none-manylinux_2_28_x86_64.whl.metadata (534 bytes)
+Downloading dbus_next-0.2.3-py3-none-any.whl (57 kB)
+Downloading PyQt6-6.8.0-cp39-abi3-manylinux_2_35_x86_64.whl (8.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.3/8.3 MB 31.9 MB/s  0:00:00
+Downloading pyusb-1.3.0-py3-none-any.whl (58 kB)
+Downloading qasync-0.27.1-py3-none-any.whl (14 kB)
+Downloading PyQt6_Qt6-6.8.2-py3-none-manylinux_2_28_x86_64.whl (81.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 81.3/81.3 MB 4.2 MB/s  0:00:19
+Downloading pyqt6_sip-13.10.2-cp314-cp314-manylinux_2_5_x86_64.manylinux1_x86_64.whl (303 kB)
+Installing collected packages: PyQt6-Qt6, qasync, pyusb, PyQt6-sip, dbus-next, PyQt6
+Successfully installed PyQt6-6.8.0 PyQt6-Qt6-6.8.2 PyQt6-sip-13.10.2 dbus-next-0.2.3 pyusb-1.3.0 qasync-0.27.1
+Building arctis-manager binary...
+60 INFO: PyInstaller: 6.16.0, contrib hooks: 2025.9
+60 INFO: Python: 3.14.0
+61 INFO: Platform: Linux-6.16.4-116.bazzite.fc42.x86_64-x86_64-with-glibc2.41
+61 INFO: Python environment: /var/home/baz/dev/Linux-Arctis-Manager/.build-venv
+/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6
+190 INFO: Module search paths (PYTHONPATH):
+['/home/linuxbrew/.linuxbrew/lib/python314.zip',
+ '/home/linuxbrew/.linuxbrew/lib/python3.14',
+ '/home/linuxbrew/.linuxbrew/lib/python3.14/lib-dynload',
+ '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages',
+ '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/setuptools/_vendor',
+ '.',
+ '/var/home/baz/dev/Linux-Arctis-Manager',
+ '/var/home/baz/dev/Linux-Arctis-Manager']
+287 INFO: Appending 'datas' from .spec
+288 INFO: checking Analysis
+288 INFO: Building Analysis because Analysis-00.toc is non existent
+288 INFO: Looking for Python shared library...
+292 INFO: Using Python shared library: /home/linuxbrew/.linuxbrew/lib/libpython3.14.so.1.0
+292 INFO: Running Analysis Analysis-00.toc
+292 INFO: Target bytecode optimization level: 0
+292 INFO: Initializing module dependency graph...
+293 INFO: Initializing module graph hook caches...
+297 INFO: Analyzing modules for base_library.zip ...
+1143 INFO: Processing standard module hook 'hook-encodings.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1376 INFO: Processing standard module hook 'hook-pickle.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1728 INFO: Processing standard module hook 'hook-difflib.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1739 INFO: Processing standard module hook 'hook-heapq.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+3759 INFO: Caching module dependency graph...
+3777 INFO: Analyzing /var/home/baz/dev/Linux-Arctis-Manager/arctis_manager.py
+3904 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+3982 INFO: Processing standard module hook 'hook-xml.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4198 INFO: Processing standard module hook 'hook-_ctypes.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4808 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4847 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+4896 INFO: Processing standard module hook 'hook-PyQt6.QtSvg.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4980 INFO: Processing standard module hook 'hook-PyQt6.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+5639 INFO: Processing standard module hook 'hook-PyQt6.QtCore.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+6373 INFO: Processing standard module hook 'hook-PyQt6.QtGui.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+7544 INFO: Processing standard module hook 'hook-PyQt6.QtWidgets.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+7617 INFO: Processing standard module hook 'hook-usb.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+7784 INFO: Processing standard module hook 'hook-platform.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+7894 INFO: Analyzing hidden import 'arctis_manager.devices.device_arctis_7_plus'
+7895 INFO: Analyzing hidden import 'arctis_manager.devices.device_arctis_7_plus_alt'
+7896 INFO: Analyzing hidden import 'arctis_manager.devices.device_arctis_nova_pro_wireless'
+7908 INFO: Analyzing hidden import 'arctis_manager.devices.device_arctis_nova_pro_wireless_alt'
+7908 INFO: Processing module hooks (post-graph stage)...
+7945 INFO: Processing standard module hook 'hook-PyQt6.QtDBus.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+8034 INFO: Performing binary vs. data reclassification (140 entries)
+8169 INFO: Looking for ctypes DLLs
+8203 INFO: Analyzing run-time hooks ...
+8204 INFO: Including run-time hook 'pyi_rth_usb.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/_pyinstaller_hooks_contrib/rthooks'
+8206 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+8208 INFO: Including run-time hook 'pyi_rth_pyqt6.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+8209 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/pre_find_module_path'
+8210 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+8211 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+8212 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+8217 INFO: Creating base_library.zip...
+8228 INFO: Looking for dynamic libraries
+8996 WARNING: Library not found: could not resolve "libQt6EglFSDeviceIntegration.so.6: version `Qt_6_PRIVATE_API' not found", dependency of '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6/plugins/platforms/libqeglfs.so'.
+8996 WARNING: Library not found: could not resolve "libQt6Core.so.6: version `Qt_6.9_PRIVATE_API' not found", dependency of '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6/plugins/platforms/libqeglfs.so'.
+8996 WARNING: Library not found: could not resolve "libQt6Core.so.6: version `Qt_6.9' not found", dependency of '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6/plugins/platforms/libqeglfs.so'.
+8996 WARNING: Library not found: could not resolve "libQt6OpenGL.so.6: version `Qt_6.9_PRIVATE_API' not found", dependency of '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6/plugins/platforms/libqeglfs.so'.
+8996 WARNING: Library not found: could not resolve "libQt6Gui.so.6: version `Qt_6.9_PRIVATE_API' not found", dependency of '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib64/python3.14/site-packages/PyQt6/Qt6/plugins/platforms/libqeglfs.so'.
+9017 INFO: Warnings written to /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager/warn-arctis-manager.txt
+9026 INFO: Graph cross-reference written to /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager/xref-arctis-manager.html
+9036 INFO: checking PYZ
+9036 INFO: Building PYZ because PYZ-00.toc is non existent
+9036 INFO: Building PYZ (ZlibArchive) /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager/PYZ-00.pyz
+9197 INFO: Building PYZ (ZlibArchive) /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager/PYZ-00.pyz completed successfully.
+9206 INFO: checking PKG
+9206 INFO: Building PKG because PKG-00.toc is non existent
+9206 INFO: Building PKG (CArchive) arctis-manager.pkg
+27771 INFO: Building PKG (CArchive) arctis-manager.pkg completed successfully.
+27774 INFO: Bootloader /var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
+27774 INFO: checking EXE
+27774 INFO: Building EXE because EXE-00.toc is non existent
+27774 INFO: Building EXE from EXE-00.toc
+27774 INFO: Copying bootloader EXE to /var/home/baz/dev/Linux-Arctis-Manager/dist/arctis-manager
+27774 INFO: Appending PKG archive to custom ELF section in EXE
+27924 INFO: Building EXE from EXE-00.toc completed successfully.
+27928 INFO: Build complete! The results are available in: /var/home/baz/dev/Linux-Arctis-Manager/dist
+Building arctis-manager-launcher binary...
+41 INFO: PyInstaller: 6.16.0, contrib hooks: 2025.9
+41 INFO: Python: 3.14.0
+42 INFO: Platform: Linux-6.16.4-116.bazzite.fc42.x86_64-x86_64-with-glibc2.41
+42 INFO: Python environment: /var/home/baz/dev/Linux-Arctis-Manager/.build-venv
+43 INFO: Module search paths (PYTHONPATH):
+['/home/linuxbrew/.linuxbrew/lib/python314.zip',
+ '/home/linuxbrew/.linuxbrew/lib/python3.14',
+ '/home/linuxbrew/.linuxbrew/lib/python3.14/lib-dynload',
+ '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages',
+ '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/setuptools/_vendor',
+ '/var/home/baz/dev/Linux-Arctis-Manager']
+136 INFO: checking Analysis
+136 INFO: Building Analysis because Analysis-00.toc is non existent
+136 INFO: Looking for Python shared library...
+140 INFO: Using Python shared library: /home/linuxbrew/.linuxbrew/lib/libpython3.14.so.1.0
+140 INFO: Running Analysis Analysis-00.toc
+140 INFO: Target bytecode optimization level: 0
+140 INFO: Initializing module dependency graph...
+140 INFO: Initializing module graph hook caches...
+145 INFO: Analyzing modules for base_library.zip ...
+942 INFO: Processing standard module hook 'hook-encodings.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1160 INFO: Processing standard module hook 'hook-pickle.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1454 INFO: Processing standard module hook 'hook-difflib.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+1464 INFO: Processing standard module hook 'hook-heapq.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+3422 INFO: Caching module dependency graph...
+3439 INFO: Analyzing /var/home/baz/dev/Linux-Arctis-Manager/arctis_manager_launcher.py
+3563 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+3633 INFO: Processing standard module hook 'hook-xml.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+3843 INFO: Processing standard module hook 'hook-_ctypes.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4326 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks'
+4364 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/pre_safe_import_module'
+4398 INFO: Processing module hooks (post-graph stage)...
+4439 INFO: Performing binary vs. data reclassification (1 entries)
+4442 INFO: Looking for ctypes DLLs
+4447 INFO: Analyzing run-time hooks ...
+4447 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+4449 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+4450 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/hooks/rthooks'
+4453 INFO: Creating base_library.zip...
+4464 INFO: Looking for dynamic libraries
+4644 INFO: Warnings written to /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager-launcher/warn-arctis-manager-launcher.txt
+4651 INFO: Graph cross-reference written to /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager-launcher/xref-arctis-manager-launcher.html
+4659 INFO: checking PYZ
+4659 INFO: Building PYZ because PYZ-00.toc is non existent
+4659 INFO: Building PYZ (ZlibArchive) /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager-launcher/PYZ-00.pyz
+4807 INFO: Building PYZ (ZlibArchive) /var/home/baz/dev/Linux-Arctis-Manager/build/arctis-manager-launcher/PYZ-00.pyz completed successfully.
+4813 INFO: checking PKG
+4813 INFO: Building PKG because PKG-00.toc is non existent
+4813 INFO: Building PKG (CArchive) arctis-manager-launcher.pkg
+7353 INFO: Building PKG (CArchive) arctis-manager-launcher.pkg completed successfully.
+7354 INFO: Bootloader /var/home/baz/dev/Linux-Arctis-Manager/.build-venv/lib/python3.14/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
+7354 INFO: checking EXE
+7354 INFO: Building EXE because EXE-00.toc is non existent
+7354 INFO: Building EXE from EXE-00.toc
+7354 INFO: Copying bootloader EXE to /var/home/baz/dev/Linux-Arctis-Manager/dist/arctis-manager-launcher
+7354 INFO: Appending PKG archive to custom ELF section in EXE
+7386 INFO: Building EXE from EXE-00.toc completed successfully.
+7387 INFO: Build complete! The results are available in: /var/home/baz/dev/Linux-Arctis-Manager/dist
+Build completed successfully!
+Installing binaries in /home/baz/.local/bin
+Installing desktop file in /home/baz/.local/share/applications/
+Installing icon file in /home/baz/.local/share/icons/hicolor/scalable/apps/
+cp: cannot create regular file '/home/baz/.local/share/icons/hicolor/scalable/apps//arctis_manager.svg': Permission denied
+Installing udev rules.
+cp: cannot create regular file '/etc/udev/rules.d/91-steelseries-arctis.rules': Permission denied
+NOTE: udev rules require sudo to install to /etc/udev/rules.d/
+[sudo] password for baz:
+Installing and enabling systemd user service.
+cp: cannot create regular file '/home/baz/.local/share/systemd/user/arctis-manager.service': Permission denied
+Failed to enable unit: Unit arctis-manager.service does not exist
+
+==========================================
+Installation complete for atomic distro!
+==========================================
+
+Installed to: /home/baz/.local
+
+IMPORTANT NOTES FOR BAZZITE/ATOMIC DISTROS:
+1. Binaries are in /home/baz/.local/bin
+   - Make sure /home/baz/.local/bin is in your $PATH
+   - Add to ~/.bashrc if needed: export PATH="$HOME/.local/bin:$PATH"
+
+2. The systemd service has been enabled
+   - Check status: systemctl --user status arctis-manager.service
+
+3. Udev rules installed to /etc/udev/rules.d/
+   - These persist across system updates
+   - Unplug and replug your device to activate
+
+4. This installation survives system updates!
+==========================================
