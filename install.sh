@@ -106,11 +106,74 @@ function install() {
     superuserdo mkdir -p "${icons_dir}"
 
     echo "Running pyinstaller to generate binary files"
-    python3 -m pip install --upgrade pipenv
-    python -m pipenv install -d
-    python -m pipenv run pyinstaller arctis-manager.spec
-    python -m pipenv run pyinstaller arctis-manager-launcher.spec
-    python -m pipenv --rm
+    echo "Creating isolated build environment..."
+
+    # Check if python3-venv is available
+    if ! python3 -m venv --help >/dev/null 2>&1; then
+        echo "ERROR: python3-venv is not available"
+        if [ -n "${USER_INSTALL}" ]; then
+            echo ""
+            echo "On Bazzite/Atomic distros, you need to install python3 build tools:"
+            echo "  sudo rpm-ostree install python3-devel gcc"
+            echo "  systemctl reboot"
+            echo ""
+            echo "Alternatively, use a pre-built RPM package or build in toolbox:"
+            echo "  toolbox create arctis-build"
+            echo "  toolbox enter arctis-build"
+            echo "  # Then run install.sh inside the toolbox"
+        else
+            echo "Please install python3-venv package for your distribution"
+        fi
+        exit 1
+    fi
+
+    # Create temporary virtual environment
+    python3 -m venv .build-venv
+    if [ $? -ne 0 ]; then
+        echo "ERROR: Failed to create virtual environment"
+        exit 1
+    fi
+
+    # Activate venv
+    source .build-venv/bin/activate
+
+    # Upgrade pip and install build dependencies
+    echo "Installing build dependencies..."
+    pip install --upgrade pip wheel setuptools
+    pip install pyinstaller
+
+    # Install runtime dependencies from requirements.txt
+    if [ -f requirements.txt ]; then
+        pip install -r requirements.txt
+    else
+        echo "WARNING: requirements.txt not found, installing from Pipfile"
+        pip install PyQt6==6.8.0 pyusb==1.3.0 qasync==0.27.1 dbus-next==0.2.3
+    fi
+
+    # Build binaries with PyInstaller
+    echo "Building arctis-manager binary..."
+    pyinstaller arctis-manager.spec
+    if [ $? -ne 0 ]; then
+        echo "ERROR: Failed to build arctis-manager"
+        deactivate
+        rm -rf .build-venv
+        exit 1
+    fi
+
+    echo "Building arctis-manager-launcher binary..."
+    pyinstaller arctis-manager-launcher.spec
+    if [ $? -ne 0 ]; then
+        echo "ERROR: Failed to build arctis-manager-launcher"
+        deactivate
+        rm -rf .build-venv
+        exit 1
+    fi
+
+    # Deactivate and cleanup
+    deactivate
+    rm -rf .build-venv
+
+    echo "Build completed successfully!"
 
     echo "Installing binaries in ${bin_dir}"
     for file in "${bin_files[@]}"; do

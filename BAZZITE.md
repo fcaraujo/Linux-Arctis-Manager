@@ -12,9 +12,49 @@ Atomic distros have an **immutable `/usr` directory** managed by OSTree. Traditi
 
 Arctis Manager now **fully supports atomic distros** with automatic detection and proper installation paths.
 
+## Prerequisites
+
+### Build Requirements
+
+The installer builds PyInstaller binaries during installation. You need:
+
+#### Option 1: Install Build Tools (Recommended)
+```bash
+# Layer python development tools onto your system
+sudo rpm-ostree install python3-devel gcc
+systemctl reboot
+```
+
+**Note**: These are layered packages that persist across updates but require a reboot.
+
+#### Option 2: Use Toolbox (Alternative)
+If you don't want to layer packages, build inside a toolbox:
+
+```bash
+# Create and enter a Fedora toolbox
+toolbox create arctis-build
+toolbox enter arctis-build
+
+# Inside toolbox: clone and install normally
+git clone https://github.com/elegos/Linux-Arctis-Manager.git
+cd Linux-Arctis-Manager
+./install.sh
+
+# The binaries will be in ~/.local/bin (shared with host)
+# Exit toolbox when done
+exit
+```
+
+### Runtime Requirements
+
+These should already be installed on Bazzite:
+- **PipeWire** with PulseAudio compatibility (provides `pactl` command)
+- **Qt6 libraries** (for GUI)
+- **Python 3.9+** (base system)
+
 ## Quick Start (Recommended Method)
 
-The simplest way to install on Bazzite:
+The simplest way to install on Bazzite (after prerequisites):
 
 ```bash
 git clone https://github.com/elegos/Linux-Arctis-Manager.git
@@ -152,6 +192,78 @@ groups
 # On Bazzite, you should see: wheel, users, etc.
 # If USB access issues persist, check:
 ls -la /dev/bus/usb/*/
+```
+
+### Build Failures
+
+#### Error: "python3-venv is not available"
+
+The installer needs Python development tools to build binaries.
+
+**Solution 1 - Layer build tools (recommended):**
+```bash
+sudo rpm-ostree install python3-devel gcc
+systemctl reboot
+# Then re-run ./install.sh
+```
+
+**Solution 2 - Use toolbox:**
+```bash
+toolbox create arctis-build
+toolbox enter arctis-build
+# Clone and install inside toolbox
+git clone https://github.com/elegos/Linux-Arctis-Manager.git
+cd Linux-Arctis-Manager
+./install.sh
+```
+
+#### Error: "externally-managed-environment" (OLD - Should be fixed)
+
+If you see this error, you're using an old version of the installer that tried to install pipenv globally.
+
+**Update to latest version:**
+```bash
+cd Linux-Arctis-Manager
+git pull
+./install.sh
+```
+
+The new installer uses Python venv instead of pipenv and is fully PEP 668 compliant.
+
+#### PyInstaller build fails with "ModuleNotFoundError"
+
+This usually means a dependency is missing.
+
+**Solution:**
+```bash
+# Ensure requirements.txt exists
+ls -la requirements.txt
+
+# If missing, you may have an incomplete clone
+git pull
+
+# Clean up and retry
+rm -rf .build-venv dist build
+./install.sh
+```
+
+#### Build succeeds but binaries don't work
+
+Check for missing system libraries:
+
+```bash
+# Try running the binary directly to see errors
+~/.local/bin/arctis-manager
+
+# Common missing dependencies on Bazzite (should be pre-installed):
+# - Qt6 platform plugins
+# - PipeWire/PulseAudio compatibility layer
+
+# Verify pactl works
+pactl info
+
+# Verify PipeWire is running
+systemctl --user status pipewire pipewire-pulse
 ```
 
 ## Uninstalling

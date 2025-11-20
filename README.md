@@ -32,6 +32,18 @@ The software is based on the following prerequisites:
 
 > **📖 Bazzite/Atomic users**: See [BAZZITE.md](BAZZITE.md) for comprehensive installation guide, troubleshooting, and atomic distro best practices.
 
+**Prerequisites:** You need Python build tools to compile the binaries:
+```bash
+# Option 1: Layer build tools (requires reboot)
+sudo rpm-ostree install python3-devel gcc
+systemctl reboot
+
+# Option 2: Use toolbox (no reboot needed)
+toolbox create arctis-build
+toolbox enter arctis-build
+# Then proceed with installation inside toolbox
+```
+
 The installer **automatically detects** atomic/immutable distributions and installs to `~/.local`:
 
 ```bash

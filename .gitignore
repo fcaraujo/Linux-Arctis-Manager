@@ -4,5 +4,6 @@ dist/
 include/
 lib/
 lib64
+.build-venv/
 package_managers/deb/
 package_managers/rpm/
