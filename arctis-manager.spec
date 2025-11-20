@@ -2,7 +2,6 @@
 from pathlib import Path
 import sys
 import subprocess
-import os
 
 from PyInstaller.utils.hooks import collect_submodules
 
@@ -17,24 +16,6 @@ which_python_p = subprocess.run('which python', shell=True, check=True, stdout=s
 pyqt6_path = Path(which_python_p.stdout.decode('utf-8')).parent.parent.joinpath('lib64', f'python{python_ver}', 'site-packages', 'PyQt6', 'Qt6')
 
 print(str(pyqt6_path))
-
-# Icon variant selection (can be overridden with ICON_VARIANT environment variable)
-# The install.sh script will set this when building
-icon_variant = os.environ.get('ICON_VARIANT', 'light')
-if icon_variant == 'light':
-    icon_source = 'arctis_manager/images/steelseries_logo_light.svg'
-else:
-    icon_source = 'arctis_manager/images/steelseries_logo.svg'
-
-print(f'Using icon variant: {icon_variant} ({icon_source})')
-
-# Temporarily replace the default icon with the selected variant for the build
-# This is safe because the original is in git and can be restored anytime
-import shutil
-default_icon = 'arctis_manager/images/steelseries_logo.svg'
-
-if icon_variant == 'light' and Path(default_icon).exists():
-    shutil.copy2(icon_source, default_icon)
 
 a = Analysis(
     ['arctis_manager.py'],

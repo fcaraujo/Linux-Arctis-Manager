@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-#
-# Arctis Manager Installation Script
-#
-# Environment variables:
-#   USER_INSTALL=1    - Install to ~/.local (auto-detected for atomic distros)
-#   PREFIX=/path      - Custom installation prefix (default: /usr/local)
-#   CHROOT=/path      - Install into chroot environment
-#   ICON_VARIANT=light|dark - Icon color variant (default: light)
-#   UNINSTALL=1       - Uninstall instead of installing
-#
-# Examples:
-#   ./install.sh                    # Standard install (atomic distro auto-detected)
-#   ICON_VARIANT=dark ./install.sh  # Install with dark (white) icon
-#   UNINSTALL=1 ./install.sh        # Uninstall
 
 # Detect if we're on an atomic/immutable distro
 is_atomic_distro() {
@@ -65,23 +51,12 @@ else
     chroot_path=""
 fi
 
-# Icon variant selection (can be overridden with ICON_VARIANT=dark or ICON_VARIANT=light)
-if [ -z "${ICON_VARIANT}" ]; then
-    ICON_VARIANT="light"  # Default to light variant
-fi
-
 # Files to install
 bin_files=("dist/arctis-manager" "dist/arctis-manager-launcher")
 systemd_service_file="systemd/arctis-manager.service"
 udev_rules_file="udev/91-steelseries-arctis.rules"
 desktop_file="ArctisManager.desktop"
-
-# Select icon file based on variant
-if [ "${ICON_VARIANT}" = "light" ]; then
-    icon_file="arctis_manager/images/steelseries_logo_light.svg"
-else
-    icon_file="arctis_manager/images/steelseries_logo.svg"
-fi
+icon_file="arctis_manager/images/steelseries_logo.svg"
 
 # Install directories (no trailing slashes for consistency)
 if [ -n "${USER_INSTALL}" ]; then
@@ -160,8 +135,6 @@ function ensure_user_dir() {
 
 function install() {
     echo "Installing Arctis Manager..."
-    echo "Using icon variant: ${ICON_VARIANT}"
-    echo ""
 
     # For USER_INSTALL mode, ensure ~/.local has correct ownership
     if [ -n "${USER_INSTALL}" ] && [ "${chroot_path}" == "" ]; then
@@ -221,7 +194,7 @@ function install() {
 
     # Build binaries with PyInstaller
     echo "Building arctis-manager binary..."
-    ICON_VARIANT="${ICON_VARIANT}" pyinstaller arctis-manager.spec
+    pyinstaller arctis-manager.spec
     if [ $? -ne 0 ]; then
         echo "ERROR: Failed to build arctis-manager"
         deactivate
