@@ -57,6 +57,7 @@ print_info() {
 test_distro() {
     local distro_name=$1
     local base_image=$2
+    local tag_name=$3
 
     print_header "Testing: $distro_name"
     print_info "Base image: $base_image"
@@ -69,7 +70,7 @@ test_distro() {
         --file Dockerfile.test \
         --build-arg "BASE_IMAGE=$base_image" \
         --target success \
-        --tag "arctis-test:$distro_name" \
+        --tag "arctis-test:$tag_name" \
         . ; then
 
         print_success "$distro_name: All tests passed!"
@@ -101,25 +102,25 @@ main() {
 
     case "$distro" in
         fedora|f)
-            test_distro "Fedora (latest)" "fedora:latest"
+            test_distro "Fedora (latest)" "fedora:latest" "fedora"
             ;;
         ubuntu|u)
-            test_distro "Ubuntu (latest)" "ubuntu:latest"
+            test_distro "Ubuntu (latest)" "ubuntu:latest" "ubuntu"
             ;;
         alpine|a)
-            test_distro "Alpine (latest)" "alpine:latest"
+            test_distro "Alpine (latest)" "alpine:latest" "alpine"
             ;;
         all)
             print_header "Testing All Distributions"
             local failed=0
 
-            test_distro "Fedora (latest)" "fedora:latest" || ((failed++))
+            test_distro "Fedora (latest)" "fedora:latest" "fedora" || ((failed++))
             echo ""
 
-            test_distro "Ubuntu (latest)" "ubuntu:latest" || ((failed++))
+            test_distro "Ubuntu (latest)" "ubuntu:latest" "ubuntu" || ((failed++))
             echo ""
 
-            test_distro "Alpine (latest)" "alpine:latest" || ((failed++))
+            test_distro "Alpine (latest)" "alpine:latest" "alpine" || ((failed++))
 
             echo ""
             if [ $failed -eq 0 ]; then
