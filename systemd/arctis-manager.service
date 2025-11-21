@@ -1,22 +1,22 @@
 [Unit]
 Description=Arctis Manager
 Wants=dev-steelseries-arctis.device
-# Compatible with all graphical environments (GNOME, KDE, Hyprland, Sway, etc.)
-After=default.target sound.target
+# Start after graphical session if available, fallback to default.target
+After=graphical-session.target default.target sound.target
 ConditionEnvironment=XDG_RUNTIME_DIR
 StartLimitInterval=3min
 StartLimitBurst=15
 
 [Service]
 Type=simple
-# Wait for graphical session to be ready (works for both X11 and Wayland)
-# Checks for compositor socket instead of environment variables
-ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -S "${XDG_RUNTIME_DIR}/wayland-0" ] || [ -n "$DISPLAY" ] && exit 0; sleep 0.5; done; exit 0'
+# Wait for Wayland compositor to be fully ready
+# Checks for actual socket file (more reliable than env vars with lingering)
+ExecStartPre=/bin/sh -c 'echo "Waiting for compositor..."; for i in $(seq 1 60); do if [ -S "${XDG_RUNTIME_DIR}/wayland-0" ] || [ -S "${XDG_RUNTIME_DIR}/wayland-1" ] || [ -n "$DISPLAY" ]; then echo "Compositor ready after ${i}s"; exit 0; fi; sleep 0.5; done; echo "Timeout - starting anyway"; exit 0'
 ExecStart=%h/.local/bin/arctis-manager
 Restart=on-failure
 RestartSec=5
-# Don't fail if pre-start times out - let the app try anyway
-SuccessExitStatus=0 1
 
 [Install]
+# Use default.target for compatibility with standalone compositors (Hyprland, Sway)
+# that don't activate graphical-session.target
 WantedBy=default.target
