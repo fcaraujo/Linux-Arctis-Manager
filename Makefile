@@ -171,21 +171,65 @@ venv: $(VENV_STAMP)
 # Build Targets
 # ============================================================================
 
-$(DIST_DIR)/$(BIN_MANAGER): $(PYTHON_SOURCES) $(RESOURCES) $(SPEC_MANAGER) \
-                            requirements.txt $(VENV_STAMP)
-	@echo "==> Building $(BIN_MANAGER)..."
-	@mkdir -p $(DIST_DIR)
-	.build-venv/bin/pyinstaller $(SPEC_MANAGER)
-	@touch $@
-	@echo "==> Built $(DIST_DIR)/$(BIN_MANAGER)"
+# Use .PHONY for build steps that need dependency checking
+# This forces Make to always check timestamps, but we only run pyinstaller if needed
+.PHONY: check-manager-deps check-launcher-deps
 
-$(DIST_DIR)/$(BIN_LAUNCHER): arctis_manager_launcher.py $(SPEC_LAUNCHER) \
-                             $(VENV_STAMP)
-	@echo "==> Building $(BIN_LAUNCHER)..."
+check-manager-deps: $(PYTHON_SOURCES) $(RESOURCES) $(SPEC_MANAGER) requirements.txt $(VENV_STAMP)
+	@# This target is always considered out of date, but recipe is empty
+
+check-launcher-deps: arctis_manager_launcher.py $(SPEC_LAUNCHER) $(VENV_STAMP)
+	@# This target is always considered out of date, but recipe is empty
+
+$(DIST_DIR)/$(BIN_MANAGER): check-manager-deps
 	@mkdir -p $(DIST_DIR)
-	.build-venv/bin/pyinstaller $(SPEC_LAUNCHER)
-	@touch $@
-	@echo "==> Built $(DIST_DIR)/$(BIN_LAUNCHER)"
+	@# Check if binary exists and is newer than all dependencies
+	@NEEDS_BUILD=0; \
+	if [ ! -f "$@" ]; then \
+		NEEDS_BUILD=1; \
+	else \
+		for dep in $(SPEC_MANAGER) requirements.txt arctis_manager.py $(VENV_STAMP); do \
+			if [ "$$dep" -nt "$@" ]; then \
+				NEEDS_BUILD=1; \
+				break; \
+			fi; \
+		done; \
+		for pyfile in $$(find arctis_manager -name '*.py' -newer "$@" 2>/dev/null); do \
+			NEEDS_BUILD=1; \
+			break; \
+		done; \
+	fi; \
+	if [ $$NEEDS_BUILD -eq 1 ]; then \
+		echo "==> Building $(BIN_MANAGER)..."; \
+		.build-venv/bin/pyinstaller $(SPEC_MANAGER); \
+		touch $@; \
+		echo "==> Built $(DIST_DIR)/$(BIN_MANAGER)"; \
+	else \
+		echo "==> $(BIN_MANAGER) is up to date"; \
+	fi
+
+$(DIST_DIR)/$(BIN_LAUNCHER): check-launcher-deps
+	@mkdir -p $(DIST_DIR)
+	@# Check if binary exists and is newer than all dependencies
+	@NEEDS_BUILD=0; \
+	if [ ! -f "$@" ]; then \
+		NEEDS_BUILD=1; \
+	else \
+		for dep in $(SPEC_LAUNCHER) arctis_manager_launcher.py $(VENV_STAMP); do \
+			if [ "$$dep" -nt "$@" ]; then \
+				NEEDS_BUILD=1; \
+				break; \
+			fi; \
+		done; \
+	fi; \
+	if [ $$NEEDS_BUILD -eq 1 ]; then \
+		echo "==> Building $(BIN_LAUNCHER)..."; \
+		.build-venv/bin/pyinstaller $(SPEC_LAUNCHER); \
+		touch $@; \
+		echo "==> Built $(DIST_DIR)/$(BIN_LAUNCHER)"; \
+	else \
+		echo "==> $(BIN_LAUNCHER) is up to date"; \
+	fi
 
 build: $(DIST_DIR)/$(BIN_MANAGER) $(DIST_DIR)/$(BIN_LAUNCHER)
 	@echo ""
