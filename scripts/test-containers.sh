@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================================
 # Container-based Testing Script
-# Tests Makefile build in clean Docker containers for various distros
+# Tests Makefile build in clean containers for various distros
+# Supports both Docker and Podman
 # ============================================================================
 
 set -e
@@ -11,6 +12,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
 cd "$PROJECT_DIR"
+
+# Detect container runtime (prefer podman, fallback to docker)
+if command -v podman >/dev/null 2>&1; then
+    CONTAINER_CMD="podman"
+elif command -v docker >/dev/null 2>&1; then
+    CONTAINER_CMD="docker"
+else
+    CONTAINER_CMD=""
+fi
 
 # Colors
 RED='\033[0;31m'
@@ -121,7 +131,7 @@ EOF
 
     # Run test in container
     echo ""
-    if docker run --rm \
+    if $CONTAINER_CMD run --rm \
         -v "$PROJECT_DIR:/workspace:ro" \
         -v "$test_script:/test.sh:ro" \
         -w /workspace \
@@ -173,21 +183,27 @@ test_quick() {
 # ============================================================================
 
 main() {
-    # Check if Docker is available
-    if ! command -v docker >/dev/null 2>&1; then
-        echo -e "${RED}ERROR: Docker not found${NC}"
-        echo "Container tests require Docker to be installed and running"
+    # Check if container runtime is available
+    if [ -z "$CONTAINER_CMD" ]; then
+        echo -e "${RED}ERROR: No container runtime found${NC}"
+        echo "Container tests require either Podman or Docker to be installed"
         exit 1
     fi
 
-    if ! docker ps >/dev/null 2>&1; then
-        echo -e "${RED}ERROR: Cannot connect to Docker daemon${NC}"
-        echo "Make sure Docker is running: systemctl start docker"
+    echo "Using container runtime: $CONTAINER_CMD"
+
+    if ! $CONTAINER_CMD ps >/dev/null 2>&1; then
+        echo -e "${RED}ERROR: Cannot connect to $CONTAINER_CMD${NC}"
+        if [ "$CONTAINER_CMD" = "docker" ]; then
+            echo "Make sure Docker is running: systemctl start docker"
+        else
+            echo "Make sure Podman is working properly"
+        fi
         exit 1
     fi
 
     print_header "Arctis Manager - Container Build Tests"
-    echo "This will test the Makefile in clean Docker containers"
+    echo "This will test the Makefile in clean containers ($CONTAINER_CMD)"
     echo "for multiple Linux distributions."
     echo ""
 

@@ -2,7 +2,7 @@
 
 This directory contains automated test scripts to validate the Makefile build and installation system.
 
-## Test Scripts Overview
+## 📋 Available Scripts
 
 ### 🔧 `test-build.sh` - Build System Tests
 Tests the Makefile functionality locally on your development machine.
