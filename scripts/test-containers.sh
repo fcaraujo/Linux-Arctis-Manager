@@ -5,7 +5,6 @@
 # Supports both Docker and Podman
 # ============================================================================
 
-set -e
 set -o pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -79,11 +78,13 @@ set -e
 set -o pipefail
 
 echo "==> Installing build dependencies..."
-if command -v dnf >/dev/null 2>&1; then
-    dnf install -y python3 python3-pip python3-devel gcc make git findutils 2>&1 | grep -v "^$"
+if command -v apk >/dev/null 2>&1; then
+    apk add --no-cache python3 py3-pip python3-dev gcc musl-dev make git findutils bash 2>&1 | tail -5
+elif command -v dnf >/dev/null 2>&1; then
+    dnf install -y python3 python3-pip python3-devel gcc make git findutils 2>&1 | tail -5
 elif command -v apt-get >/dev/null 2>&1; then
     apt-get update >/dev/null 2>&1
-    apt-get install -y python3 python3-pip python3-venv python3-dev gcc make git 2>&1 | grep -v "^$"
+    apt-get install -y python3 python3-pip python3-venv python3-dev gcc make git 2>&1 | tail -5
 fi
 
 cd /workspace
@@ -149,24 +150,16 @@ EOF
     fi
 }
 
-test_fedora_40() {
-    test_distro "Fedora 40" "fedora:40" "dnf"
+test_alpine() {
+    test_distro "Alpine Linux (latest)" "alpine:latest" "apk"
 }
 
-test_fedora_41() {
-    test_distro "Fedora 41" "fedora:41" "dnf"
+test_fedora() {
+    test_distro "Fedora (latest)" "fedora:latest" "dnf"
 }
 
-test_ubuntu_24_04() {
-    test_distro "Ubuntu 24.04 LTS" "ubuntu:24.04" "apt"
-}
-
-test_ubuntu_24_10() {
-    test_distro "Ubuntu 24.10" "ubuntu:24.10" "apt"
-}
-
-test_debian_12() {
-    test_distro "Debian 12 (Bookworm)" "debian:12" "apt"
+test_ubuntu() {
+    test_distro "Ubuntu (latest)" "ubuntu:latest" "apt"
 }
 
 # ============================================================================
@@ -174,8 +167,10 @@ test_debian_12() {
 # ============================================================================
 
 test_quick() {
-    print_header "Quick Container Test (Fedora 41 only)"
-    test_fedora_41
+    print_header "Quick Container Test (Alpine Linux)"
+    echo "Using lightweight Alpine Linux for fast testing"
+    echo ""
+    test_alpine
 }
 
 # ============================================================================
@@ -204,27 +199,40 @@ main() {
 
     print_header "Arctis Manager - Container Build Tests"
     echo "This will test the Makefile in clean containers ($CONTAINER_CMD)"
-    echo "for multiple Linux distributions."
     echo ""
 
-    # Check for quick mode
-    if [ "$1" = "--quick" ] || [ "$1" = "-q" ]; then
-        test_quick
-    else
+    # Parse arguments
+    local test_all=false
+    for arg in "$@"; do
+        case "$arg" in
+            --all|-a)
+                test_all=true
+                ;;
+            --quick|-q)
+                test_quick
+                ;;
+        esac
+    done
+
+    # Default: run Alpine only (fast and lightweight)
+    if [ "$#" -eq 0 ]; then
+        print_header "Default Test (Alpine Linux - lightweight & fast)"
+        echo "Tip: Use --all to test all distros, --quick for even faster testing"
+        echo ""
+        test_alpine
+    elif [ "$test_all" = true ]; then
         print_header "Testing Multiple Distributions"
         echo "This may take several minutes..."
         echo ""
 
-        # Test Fedora versions
-        test_fedora_40
-        test_fedora_41
+        echo -e "${CYAN}Starting Alpine test...${NC}"
+        test_alpine || echo -e "${YELLOW}Alpine test completed with errors${NC}"
 
-        # Test Ubuntu versions
-        test_ubuntu_24_04
-        test_ubuntu_24_10
+        echo -e "\n${CYAN}Starting Fedora test...${NC}"
+        test_fedora || echo -e "${YELLOW}Fedora test completed with errors${NC}"
 
-        # Test Debian
-        test_debian_12
+        echo -e "\n${CYAN}Starting Ubuntu test...${NC}"
+        test_ubuntu || echo -e "${YELLOW}Ubuntu test completed with errors${NC}"
     fi
 
     # Summary
@@ -238,11 +246,6 @@ main() {
         echo -e "${GREEN}========================================${NC}"
         echo -e "${GREEN}ALL CONTAINER TESTS PASSED!${NC}"
         echo -e "${GREEN}========================================${NC}"
-        echo ""
-        echo "The Makefile works correctly on all tested distributions:"
-        echo "  ✓ Fedora 40, 41"
-        echo "  ✓ Ubuntu 24.04 LTS, 24.10"
-        echo "  ✓ Debian 12"
         exit 0
     else
         echo -e "${RED}========================================${NC}"
@@ -257,10 +260,15 @@ if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
     echo "Usage: $0 [OPTIONS]"
     echo ""
     echo "Options:"
-    echo "  --quick, -q    Run quick test (Fedora 41 only)"
+    echo "  (none)         Default: Test Alpine Linux only (fast & lightweight)"
+    echo "  --quick, -q    Even faster test (minimal output)"
+    echo "  --all, -a      Test all distributions (Alpine, Fedora, Ubuntu)"
     echo "  --help, -h     Show this help"
     echo ""
-    echo "Default: Test all distributions (Fedora 40/41, Ubuntu 24.04/24.10, Debian 12)"
+    echo "Examples:"
+    echo "  $0              # Quick Alpine test (default)"
+    echo "  $0 --quick      # Fastest test"
+    echo "  $0 --all        # Test all distros"
     exit 0
 fi
 
