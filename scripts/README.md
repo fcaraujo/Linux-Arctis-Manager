@@ -29,29 +29,35 @@ Tests the Makefile functionality locally on your development machine.
 ---
 
 ### 🐳 `test-containers.sh` - Multi-Distro Container Tests
-Tests the Makefile in clean Docker containers across multiple Linux distributions.
+Tests the **complete installation workflow** in clean containers using multi-stage Docker builds.
 
 **What it tests:**
-- Build from scratch on Fedora 40, 41
-- Build from scratch on Ubuntu 24.04, 24.10
-- Build from scratch on Debian 12
-- Incremental build detection in each distro
-- Clean and distclean in each distro
+- ✅ Build stage: `make build` (pyinstaller packaging)
+- ✅ System installation: `make install-system` with DESTDIR (package building simulation)
+- ✅ User installation: `make install-user` to ~/.local (Bazzite/Atomic workflow)
+- ✅ Binary execution and verification
+- ✅ File permissions
+- ✅ systemd service file validity
+- ✅ Complete end-to-end workflow on Fedora, Ubuntu, and Alpine
 
 **Usage:**
 ```bash
-# Full test (all distros)
+# Test on Fedora (default)
 ./scripts/test-containers.sh
 
-# Quick test (Fedora 41 only)
-./scripts/test-containers.sh --quick
+# Test on specific distro
+./scripts/test-containers.sh ubuntu
+./scripts/test-containers.sh alpine
+
+# Test all distributions
+./scripts/test-containers.sh all
 ```
 
-**Requirements:** Docker installed and running
+**Requirements:** Docker or Podman
 
 **Time:**
-- Full: ~20-30 minutes (5 distros)
-- Quick: ~5 minutes (1 distro)
+- Single distro: ~3-5 minutes
+- All distros: ~10-15 minutes
 
 ---
 
@@ -132,9 +138,9 @@ Runs all test suites with a single command.
 
 3. **Before creating a PR:**
    ```bash
-   ./scripts/test-containers.sh --quick
+   ./scripts/test-containers.sh
    ```
-   Validates at least one distro works.
+   Validates installation workflow on Fedora.
 
 ---
 
@@ -176,7 +182,7 @@ You can integrate these scripts into GitHub Actions, GitLab CI, etc.
 
 **Example GitHub Actions:**
 ```yaml
-name: Build Tests
+name: Build and Installation Tests
 on: [push, pull_request]
 jobs:
   build:
@@ -190,8 +196,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - name: Run container tests
-        run: ./scripts/test-containers.sh --quick
+      - name: Test installation workflow (Fedora)
+        run: ./scripts/test-containers.sh fedora
+      - name: Test installation workflow (Ubuntu)
+        run: ./scripts/test-containers.sh ubuntu
 ```
 
 ---
@@ -239,16 +247,18 @@ systemctl reboot
 
 ---
 
-### Container tests fail with Docker errors
-**Symptom:** `Cannot connect to Docker daemon`
+### Container tests fail with runtime errors
+**Symptom:** `Cannot connect to Docker daemon` or `No container runtime found`
 
 **Fix:**
 ```bash
-# Start Docker
+# For Docker
 sudo systemctl start docker
+sudo usermod -aG docker $USER  # logout/login required
 
-# Add user to docker group (logout/login required)
-sudo usermod -aG docker $USER
+# For Podman (recommended)
+# Usually works without additional setup
+podman version
 ```
 
 ---
@@ -299,14 +309,17 @@ Current test coverage:
 - ✅ Full builds from scratch
 - ✅ Parallel builds
 - ✅ Clean/distclean targets
-- ✅ Multi-distro compatibility (Fedora, Ubuntu, Debian)
-- ✅ User-local installation
-- ✅ System-wide installation
+- ✅ Multi-distro compatibility (Fedora, Ubuntu, Alpine)
+- ✅ User-local installation (~/.local)
+- ✅ System-wide installation with DESTDIR/PREFIX
 - ✅ Atomic distro detection
 - ✅ systemd service integration
 - ✅ udev rules installation
 - ✅ Desktop integration
 - ✅ Uninstallation
+- ✅ Container-based installation testing (multi-stage builds)
+- ✅ Binary execution verification
+- ✅ File permissions validation
 - ⬜ RPM package building (TODO)
 - ⬜ DEB package building (TODO)
 - ⬜ Version consistency checks (TODO)
@@ -320,11 +333,11 @@ Typical test execution times on modern hardware:
 | Test Suite | First Run | Cached Run |
 |------------|-----------|------------|
 | Build Tests | ~8 min | ~3 min |
-| Container Tests (full) | ~25 min | ~15 min |
-| Container Tests (quick) | ~5 min | ~3 min |
+| Container Tests (single) | ~5 min | ~2 min |
+| Container Tests (all) | ~15 min | ~8 min |
 | Install Tests | ~6 min | ~4 min |
 
-*Cached runs benefit from Docker image caching and venv caching*
+*Cached runs benefit from container image layers and venv caching*
 
 ---
 
