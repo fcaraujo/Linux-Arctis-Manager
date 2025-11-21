@@ -280,13 +280,21 @@ test_binary_runs() {
 test_incremental_build() {
     run_test "Incremental build (no changes)"
 
-    # Touch all source files to older timestamp
+    # Touch all source files and dependencies to older timestamp
     find arctis_manager -name '*.py' -exec touch -t 202301010000 {} \;
     touch -t 202301010000 arctis_manager.py arctis_manager_launcher.py
+    touch -t 202301010000 requirements.txt
+    touch -t 202301010000 arctis-manager.spec arctis-manager-launcher.spec
+    touch -t 202301010000 .build-venv/bin/activate
 
     # Touch built binaries to newer timestamp
     touch -t 202312310000 dist/arctis-manager
     touch -t 202312310000 dist/arctis-manager-launcher
+
+    # Debug: show timestamps
+    echo "  Debug - Checking timestamps:"
+    echo "    Source (oldest): $(stat -c '%Y %n' arctis_manager.py 2>/dev/null || stat -f '%m %N' arctis_manager.py)"
+    echo "    Binary (newest): $(stat -c '%Y %n' dist/arctis-manager 2>/dev/null || stat -f '%m %N' dist/arctis-manager)"
 
     START_TIME=$(date +%s)
     OUTPUT=$(make build 2>&1)
@@ -296,6 +304,20 @@ test_incremental_build() {
     # Check if pyinstaller was invoked
     if echo "$OUTPUT" | grep -q "Building arctis-manager"; then
         print_fail "Build ran PyInstaller when no changes detected (took ${DURATION}s)"
+        echo "  Output:"
+        echo "$OUTPUT" | grep -E "(Building|newer than|older than)" | sed 's/^/    /'
+
+        # Show which file triggered rebuild
+        echo "  Checking which dependency is newer:"
+        for f in requirements.txt arctis-manager.spec .build-venv/bin/activate arctis_manager.py; do
+            if [ -f "$f" ]; then
+                TARGET_TIME=$(stat -c '%Y' dist/arctis-manager 2>/dev/null || stat -f '%m' dist/arctis-manager)
+                DEP_TIME=$(stat -c '%Y' "$f" 2>/dev/null || stat -f '%m' "$f")
+                if [ "$DEP_TIME" -gt "$TARGET_TIME" ]; then
+                    echo "    ⚠ $f is NEWER than target (dependency: $DEP_TIME, target: $TARGET_TIME)"
+                fi
+            fi
+        done
         return 1
     else
         if [ "$DURATION" -lt 5 ]; then

@@ -175,7 +175,7 @@ $(DIST_DIR)/$(BIN_MANAGER): $(PYTHON_SOURCES) $(RESOURCES) $(SPEC_MANAGER) \
                             requirements.txt $(VENV_STAMP)
 	@echo "==> Building $(BIN_MANAGER)..."
 	@mkdir -p $(DIST_DIR)
-	.build-venv/bin/pyinstaller --clean $(SPEC_MANAGER)
+	.build-venv/bin/pyinstaller $(SPEC_MANAGER)
 	@touch $@
 	@echo "==> Built $(DIST_DIR)/$(BIN_MANAGER)"
 
@@ -183,7 +183,7 @@ $(DIST_DIR)/$(BIN_LAUNCHER): arctis_manager_launcher.py $(SPEC_LAUNCHER) \
                              $(VENV_STAMP)
 	@echo "==> Building $(BIN_LAUNCHER)..."
 	@mkdir -p $(DIST_DIR)
-	.build-venv/bin/pyinstaller --clean $(SPEC_LAUNCHER)
+	.build-venv/bin/pyinstaller $(SPEC_LAUNCHER)
 	@touch $@
 	@echo "==> Built $(DIST_DIR)/$(BIN_LAUNCHER)"
 
