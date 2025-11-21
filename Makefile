@@ -29,8 +29,8 @@ RELEASE := $(shell grep '^RELEASE=' $(VERSION_FILE) | cut -d'=' -f2)
 
 # Python configuration
 PYTHON := python3
-PIP := $(VENV_DIR)/bin/pip
-PYINSTALLER := $(VENV_DIR)/bin/pyinstaller
+PIP := .build-venv/bin/pip
+PYINSTALLER := .build-venv/bin/pyinstaller
 
 # Build directories
 BUILD_DIR := build
@@ -158,10 +158,10 @@ $(VENV_STAMP): requirements.txt
 		echo ""; \
 		exit 1; \
 	fi
-	$(PYTHON) -m venv $(VENV_DIR)
-	$(PIP) install --upgrade pip wheel setuptools
-	$(PIP) install pyinstaller
-	$(PIP) install -r requirements.txt
+	$(PYTHON) -m venv .build-venv
+	.build-venv/bin/pip install --upgrade pip wheel setuptools
+	.build-venv/bin/pip install pyinstaller
+	.build-venv/bin/pip install -r requirements.txt
 	@touch $@
 	@echo "==> Virtual environment ready"
 
@@ -175,7 +175,7 @@ $(DIST_DIR)/$(BIN_MANAGER): $(PYTHON_SOURCES) $(RESOURCES) $(SPEC_MANAGER) \
                             requirements.txt $(VENV_STAMP)
 	@echo "==> Building $(BIN_MANAGER)..."
 	@mkdir -p $(DIST_DIR)
-	$(PYINSTALLER) --clean $(SPEC_MANAGER)
+	.build-venv/bin/pyinstaller --clean $(SPEC_MANAGER)
 	@touch $@
 	@echo "==> Built $(DIST_DIR)/$(BIN_MANAGER)"
 
@@ -183,7 +183,7 @@ $(DIST_DIR)/$(BIN_LAUNCHER): arctis_manager_launcher.py $(SPEC_LAUNCHER) \
                              $(VENV_STAMP)
 	@echo "==> Building $(BIN_LAUNCHER)..."
 	@mkdir -p $(DIST_DIR)
-	$(PYINSTALLER) --clean $(SPEC_LAUNCHER)
+	.build-venv/bin/pyinstaller --clean $(SPEC_LAUNCHER)
 	@touch $@
 	@echo "==> Built $(DIST_DIR)/$(BIN_LAUNCHER)"
 
