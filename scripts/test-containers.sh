@@ -5,8 +5,6 @@
 # Supports both Docker and Podman
 # ============================================================================
 
-set -o pipefail
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
@@ -137,18 +135,24 @@ EOF
         shell_cmd="sh"
     fi
 
-    if $CONTAINER_CMD run --rm \
+    echo -e "${YELLOW}Running container with $shell_cmd...${NC}"
+    set +e  # Don't exit on error, we want to see the output
+    $CONTAINER_CMD run --rm \
         -v "$PROJECT_DIR:/workspace:ro" \
         -v "$test_script:/test.sh:ro" \
         -w /workspace \
         --tmpfs /tmp \
         "$docker_image" \
-        $shell_cmd -c "cp -r /workspace /tmp/build && cd /tmp/build && $shell_cmd /test.sh"; then
+        $shell_cmd -c "cp -r /workspace /tmp/build && cd /tmp/build && $shell_cmd /test.sh"
+    local exit_code=$?
+    set -e
 
+    if [ $exit_code -eq 0 ]; then
         print_pass "$distro_name"
         rm -f "$test_script"
         return 0
     else
+        echo -e "${RED}Container exited with code: $exit_code${NC}"
         print_fail "$distro_name"
         rm -f "$test_script"
         return 1
