@@ -54,39 +54,31 @@ make help         # Show all available targets
 
 ### Installation Methods
 
-#### 🎮 For Bazzite / Fedora Atomic / Immutable Distros (Recommended)
+#### 🎮 For Bazzite / Fedora Atomic / Immutable Distros
 
-> **📖 Bazzite/Atomic users**: See [BAZZITE.md](BAZZITE.md) for comprehensive installation guide, troubleshooting, and atomic distro best practices.
-
-**Prerequisites:** You need Python build tools to compile the binaries:
+**Prerequisites:** Layer Python build tools (requires reboot):
 ```bash
-# Option 1: Layer build tools (requires reboot)
 sudo rpm-ostree install python3-devel gcc
 systemctl reboot
-
-# Option 2: Use toolbox (no reboot needed)
-toolbox create arctis-build
-toolbox enter arctis-build
-# Then proceed with installation inside toolbox
 ```
 
-The installer **automatically detects** atomic/immutable distributions and installs to `~/.local`:
-
+Or use toolbox (no reboot):
 ```bash
-./install.sh
+toolbox create arctis-build && toolbox enter arctis-build
+git clone https://github.com/elegos/Linux-Arctis-Manager.git
+cd Linux-Arctis-Manager && ./install.sh
 ```
 
-This user-local installation:
-- ✅ Survives system updates and rebases
-- ✅ Requires no system modifications (except udev rules in `/etc`)
-- ✅ Works without layering packages
-- ✅ Can be uninstalled with `UNINSTALL=1 ./install.sh`
+The installer **auto-detects** atomic distros and installs to `~/.local`:
+```bash
+./install.sh  # User-local installation, survives updates
+```
 
-**Important for Bazzite users:**
-- Ensure `~/.local/bin` is in your PATH (usually automatic)
-- Udev rules are installed to `/etc/udev/rules.d/` (persists across updates)
-- Systemd user service auto-starts on device connection
-- After install, unplug and replug your headset to activate
+**Notes:**
+- Files install to `~/.local` (survives updates/rebases)
+- Udev rules in `/etc/udev/rules.d/` (persists)
+- Unplug/replug headset after installation
+- Uninstall: `UNINSTALL=1 ./install.sh`
 
 #### 📦 For Traditional Linux Distributions
 

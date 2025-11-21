@@ -1,26 +1,11 @@
-# ============================================================================
 # Makefile for Linux-Arctis-Manager
-# ============================================================================
-# Usage:
-#   make              # Build binaries only
-#   make install      # Build and install (auto-detects atomic distro)
-#   make install-user # Install to ~/.local (for atomic distros)
-#   make uninstall    # Remove installation
-#   make clean        # Remove build artifacts (keep venv)
-#   make distclean    # Remove everything including venv
-#   make packages     # Build RPM and DEB packages
-#   make test         # Run tests
-#   make test-containers  # Run tests in Docker containers
-#   make help         # Show this help
-# ============================================================================
+# Run 'make help' for usage information
 
 .POSIX:
 .SUFFIXES:
 SHELL := /bin/bash
 
-# ============================================================================
 # Configuration Variables
-# ============================================================================
 
 # Version management
 VERSION_FILE := VERSION.ini
@@ -72,23 +57,17 @@ IS_ATOMIC := $(shell [ ! -f /.dockerenv ] && ( \
                      [ -d /sysroot/ostree ] || \
                      grep -q ostree /proc/cmdline 2>/dev/null ) && echo 1 || echo 0)
 
-# ============================================================================
 # Phony Targets
-# ============================================================================
 
 .PHONY: all build venv install install-user install-system uninstall \
         clean distclean packages rpm deb test test-containers test-quick \
         help check-version print-vars debug dev
 
-# ============================================================================
 # Default Target
-# ============================================================================
 
 all: build
 
-# ============================================================================
 # Help Target
-# ============================================================================
 
 help:
 	@echo "Linux-Arctis-Manager Build System"
@@ -142,9 +121,7 @@ help:
 	@echo "  Python: $(PYTHON)"
 	@echo "  Atomic distro detected: $(IS_ATOMIC)"
 
-# ============================================================================
 # Virtual Environment
-# ============================================================================
 
 $(VENV_STAMP): requirements.txt
 	@echo "==> Creating/updating Python virtual environment..."
@@ -167,9 +144,7 @@ $(VENV_STAMP): requirements.txt
 
 venv: $(VENV_STAMP)
 
-# ============================================================================
 # Build Targets
-# ============================================================================
 
 # Use .PHONY for build steps that need dependency checking
 # This forces Make to always check timestamps, but we only run pyinstaller if needed
@@ -246,9 +221,7 @@ build: $(DIST_DIR)/$(BIN_MANAGER) $(DIST_DIR)/$(BIN_LAUNCHER)
 	@echo "  make dev           # Install to ~/.local (dev mode)"
 	@echo "=========================================="
 
-# ============================================================================
 # Installation Targets
-# ============================================================================
 
 # Auto-detect installation mode
 install: build
@@ -389,9 +362,7 @@ uninstall:
 	fi
 	@echo "==> Uninstallation complete!"
 
-# ============================================================================
 # Package Building
-# ============================================================================
 
 packages: rpm deb
 
@@ -403,9 +374,7 @@ deb: build
 	@echo "==> Building DEB packages..."
 	cd package_managers && bash ubuntu.sh
 
-# ============================================================================
 # Testing Targets
-# ============================================================================
 
 test-quick: build
 	@echo "==> Running quick sanity tests..."
@@ -428,9 +397,7 @@ test-containers:
 	@echo "==> Running tests in Docker containers..."
 	@bash scripts/test-containers.sh
 
-# ============================================================================
 # Development Shortcuts
-# ============================================================================
 
 dev: build install-user
 	@echo ""
@@ -438,9 +405,7 @@ dev: build install-user
 	@echo "    Binary installed to ~/.local/bin/"
 	@echo "    Service running: systemctl --user status arctis-manager"
 
-# ============================================================================
 # Cleaning
-# ============================================================================
 
 clean:
 	@echo "==> Cleaning build artifacts..."
@@ -460,9 +425,7 @@ distclean: clean
 	rm -rf package_managers/deb
 	@echo "==> Deep clean complete (next build will be from scratch)"
 
-# ============================================================================
 # Debug/Development Targets
-# ============================================================================
 
 print-vars:
 	@echo "=========================================="
@@ -504,6 +467,3 @@ check-version:
 		echo "    Update arctis_manager.py to match VERSION.ini"; \
 	fi
 
-# ============================================================================
-# End of Makefile
-# ============================================================================
