@@ -51,9 +51,35 @@ print_skip() {
     echo -e "${YELLOW}⊘ SKIP:${NC} $1"
 }
 
+print_error_details() {
+    echo -e "${RED}Error details:${NC}"
+    echo "$1" | sed 's/^/  /'
+}
+
 run_test() {
     ((TESTS_TOTAL++))
     print_test "$1"
+}
+
+# Run command and capture output/exit code, handling SIGPIPE
+run_command() {
+    local output
+    local exit_code
+
+    output=$("$@" 2>&1)
+    exit_code=$?
+
+    # Store for caller
+    CMD_OUTPUT="$output"
+    CMD_EXIT_CODE=$exit_code
+
+    # Exit code 141 is SIGPIPE (broken pipe), which is normal when piping to head/grep
+    # We treat it as success
+    if [ $exit_code -eq 141 ]; then
+        return 0
+    fi
+
+    return $exit_code
 }
 
 # ============================================================================
@@ -102,16 +128,23 @@ test_requirements_file() {
 
 test_clean_build() {
     run_test "make clean (cleanup before build)"
-    if make clean >/dev/null 2>&1; then
+
+    if run_command make clean; then
         if [ ! -d "dist" ] && [ ! -d "build" ]; then
             print_pass "Clean successful - dist/ and build/ removed"
             return 0
         else
-            print_fail "Clean did not remove dist/ or build/"
+            REMAINING=""
+            [ -d "dist" ] && REMAINING="$REMAINING dist/"
+            [ -d "build" ] && REMAINING="$REMAINING build/"
+            print_fail "Clean did not remove:$REMAINING"
+            echo "  Command output:"
+            print_error_details "$CMD_OUTPUT"
             return 1
         fi
     else
-        print_fail "make clean failed"
+        print_fail "make clean failed with exit code $CMD_EXIT_CODE"
+        print_error_details "$CMD_OUTPUT"
         return 1
     fi
 }
@@ -123,7 +156,7 @@ test_venv_creation() {
     rm -rf .build-venv
 
     START_TIME=$(date +%s)
-    if make venv >/dev/null 2>&1; then
+    if run_command make venv; then
         END_TIME=$(date +%s)
         DURATION=$((END_TIME - START_TIME))
 
@@ -132,10 +165,14 @@ test_venv_creation() {
             return 0
         else
             print_fail "venv target succeeded but .build-venv/bin/activate not found"
+            echo "  Directory contents:"
+            ls -la .build-venv 2>&1 | sed 's/^/    /' || echo "    .build-venv does not exist"
+            print_error_details "$CMD_OUTPUT"
             return 1
         fi
     else
-        print_fail "make venv failed"
+        print_fail "make venv failed with exit code $CMD_EXIT_CODE"
+        print_error_details "$CMD_OUTPUT"
         return 1
     fi
 }
@@ -343,11 +380,20 @@ test_distclean() {
 test_help_target() {
     run_test "make help (displays help)"
 
-    if make help | grep -q "Linux-Arctis-Manager Build System"; then
-        print_pass "Help target works"
-        return 0
+    if run_command make help; then
+        if echo "$CMD_OUTPUT" | grep -q "Linux-Arctis-Manager Build System"; then
+            print_pass "Help target works"
+            return 0
+        else
+            print_fail "Help target did not produce expected output"
+            echo "  Expected: 'Linux-Arctis-Manager Build System'"
+            echo "  Got output (first 5 lines):"
+            echo "$CMD_OUTPUT" | head -5 | sed 's/^/    /'
+            return 1
+        fi
     else
-        print_fail "Help target did not produce expected output"
+        print_fail "Help target failed with exit code $CMD_EXIT_CODE"
+        print_error_details "$CMD_OUTPUT"
         return 1
     fi
 }
@@ -355,11 +401,20 @@ test_help_target() {
 test_print_vars() {
     run_test "make print-vars (displays configuration)"
 
-    if make print-vars | grep -q "VERSION="; then
-        print_pass "print-vars target works"
-        return 0
+    if run_command make print-vars; then
+        if echo "$CMD_OUTPUT" | grep -q "VERSION="; then
+            print_pass "print-vars target works"
+            return 0
+        else
+            print_fail "print-vars target did not produce expected output"
+            echo "  Expected: 'VERSION='"
+            echo "  Got output (first 5 lines):"
+            echo "$CMD_OUTPUT" | head -5 | sed 's/^/    /'
+            return 1
+        fi
     else
-        print_fail "print-vars target did not produce expected output"
+        print_fail "print-vars target failed with exit code $CMD_EXIT_CODE"
+        print_error_details "$CMD_OUTPUT"
         return 1
     fi
 }
