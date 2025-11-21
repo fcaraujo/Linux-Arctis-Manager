@@ -234,15 +234,32 @@ function install() {
     dest_file="${applications_dir}/$(basename "${desktop_file}")"
 
     # For USER_INSTALL, we need to use absolute path in desktop file
-    # because ~/.local/bin may not be in PATH for all desktop environments
+    # Desktop files launched by systemd-based desktop environments may not inherit
+    # the user's shell PATH, so ~/.local/bin might not be available
     if [ -n "${USER_INSTALL}" ]; then
         echo "  → Adjusting desktop file to use absolute path for launcher"
-        # Create a temporary modified desktop file
-        sed "s|Exec=arctis-manager-launcher|Exec=${bin_dir}/arctis-manager-launcher|g" "${desktop_file}" > "${desktop_file}.tmp"
+        # Create a temporary modified desktop file with absolute paths
+        sed -e "s|Exec=arctis-manager-launcher|Exec=${bin_dir}/arctis-manager-launcher|g" \
+            -e "/^Exec=/a TryExec=${bin_dir}/arctis-manager-launcher" \
+            "${desktop_file}" > "${desktop_file}.tmp"
         superuserdo cp "${desktop_file}.tmp" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; rm -f "${desktop_file}.tmp"; exit 1; }
         rm -f "${desktop_file}.tmp"
     else
         superuserdo cp "${desktop_file}" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; exit 1; }
+    fi
+
+    # Update desktop database to ensure the desktop file is recognized
+    if [ "${chroot_path}" == "" ]; then
+        if [ -n "${USER_INSTALL}" ]; then
+            echo "  → Updating desktop database"
+            if command -v update-desktop-database >/dev/null 2>&1; then
+                update-desktop-database "${applications_dir}" 2>/dev/null || true
+            fi
+        else
+            if command -v update-desktop-database >/dev/null 2>&1; then
+                superuserdo update-desktop-database "${applications_dir}" 2>/dev/null || true
+            fi
+        fi
     fi
 
     echo "Installing icon file in ${icons_dir}"
@@ -336,6 +353,19 @@ function uninstall() {
 
     echo "Removing desktop file."
     superuserdo rm -f "${applications_dir}/$(basename ${desktop_file})" 2>/dev/null
+
+    # Update desktop database after removing desktop file
+    if [ "${chroot_path}" == "" ]; then
+        if [ -n "${USER_INSTALL}" ]; then
+            if command -v update-desktop-database >/dev/null 2>&1; then
+                update-desktop-database "${applications_dir}" 2>/dev/null || true
+            fi
+        else
+            if command -v update-desktop-database >/dev/null 2>&1; then
+                superuserdo update-desktop-database "${applications_dir}" 2>/dev/null || true
+            fi
+        fi
+    fi
 
     echo "Removing icon file."
     superuserdo rm -f "${icons_dir}/arctis_manager.svg" 2>/dev/null
