@@ -67,9 +67,9 @@ test_distro() {
     print_info "Building and testing all stages..."
     if $CONTAINER_CMD build \
         --file Dockerfile.test \
-        --build-arg BASE_IMAGE="$base_image" \
+        --build-arg "BASE_IMAGE=$base_image" \
         --target success \
-        --tag arctis-test:$distro_name \
+        --tag "arctis-test:$distro_name" \
         . ; then
 
         print_success "$distro_name: All tests passed!"
