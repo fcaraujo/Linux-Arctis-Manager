@@ -33,11 +33,10 @@ SteelSeries GG software replacement to manage standard and advanced Arctis devic
 rm -rf %{buildroot}
 mkdir -p %{buildroot}
 
-# execute the install script (with chroot feature)
+# Install using Makefile with DESTDIR for RPM packaging
 # Use /usr prefix for RPM packages (not /usr/local)
-export CHROOT=%{buildroot}
-export PREFIX="/usr"
-bash install.sh
+# DESTDIR is equivalent to CHROOT in the old install.sh
+make DESTDIR=%{buildroot} PREFIX=/usr install-system
 
 %files
 /etc/udev/rules.d/91-steelseries-arctis.rules

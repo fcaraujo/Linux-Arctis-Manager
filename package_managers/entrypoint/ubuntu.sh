@@ -12,13 +12,15 @@ build_dir="${build_root_dir}/${deb_name}"
 debian_dir="${build_dir}/DEBIAN"
 
 install_prefix=/usr/local
-chroot="${build_dir}"
+destdir="${build_dir}"
 
 mkdir -p "${build_dir}"
 mkdir -p "${debian_dir}"
 
 cd "${src_dir}"
-PREFIX="${install_prefix}" CHROOT="${chroot}" ./install.sh
+# Use Makefile instead of install.sh
+# DESTDIR is equivalent to CHROOT in the old install.sh
+make DESTDIR="${destdir}" PREFIX="${install_prefix}" install-system
 
 cd "${build_root_dir}"
 chmod -R 755 "${debian_dir}"

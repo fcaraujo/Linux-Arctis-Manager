@@ -244,6 +244,9 @@ endif
 # User-local installation (Bazzite, Fedora Atomic, etc.)
 install-user: build
 	@echo "==> Installing to ~/.local (user mode)..."
+	@# Uninstall previous version (arctis-chatmix name change)
+	@echo "==> Checking for old arctis-chatmix installation..."
+	@bash uninstall_old_arctis_chatmix.sh
 	@# Fix ~/.local ownership if needed
 	@if [ -d "$(HOME)/.local" ]; then \
 		owner=$$(stat -c '%U' "$(HOME)/.local" 2>/dev/null || stat -f '%Su' "$(HOME)/.local" 2>/dev/null); \
@@ -252,14 +255,78 @@ install-user: build
 			sudo chown -R $(USER):$(USER) "$(HOME)/.local"; \
 		fi; \
 	fi
-	@# Create directories
-	@mkdir -p $(HOME)/.local/bin
-	@mkdir -p $(HOME)/.local/share/applications
-	@mkdir -p $(HOME)/.local/share/icons/hicolor/scalable/apps
-	@mkdir -p $(HOME)/.local/share/systemd/user
+	@# Create directories with ownership verification
+	@echo "==> Creating installation directories..."
+	@mkdir -p $(HOME)/.local/bin 2>/dev/null || true
+	@if [ -d "$(HOME)/.local/bin" ]; then \
+		owner=$$(stat -c '%U' "$(HOME)/.local/bin" 2>/dev/null || stat -f '%Su' "$(HOME)/.local/bin" 2>/dev/null); \
+		if [ "$$owner" = "root" ]; then \
+			echo "  → Fixing ownership of $(HOME)/.local/bin (currently root-owned)"; \
+			sudo chown -R $(USER):$(USER) "$(HOME)/.local/bin"; \
+		fi; \
+		if [ ! -w "$(HOME)/.local/bin" ]; then \
+			echo "ERROR: Cannot write to $(HOME)/.local/bin even after ownership fix"; \
+			ls -ld "$(HOME)/.local/bin"; \
+			exit 1; \
+		fi; \
+	else \
+		echo "ERROR: Failed to create directory $(HOME)/.local/bin"; \
+		exit 1; \
+	fi
+	@mkdir -p $(HOME)/.local/share/applications 2>/dev/null || true
+	@if [ -d "$(HOME)/.local/share/applications" ]; then \
+		owner=$$(stat -c '%U' "$(HOME)/.local/share/applications" 2>/dev/null || stat -f '%Su' "$(HOME)/.local/share/applications" 2>/dev/null); \
+		if [ "$$owner" = "root" ]; then \
+			echo "  → Fixing ownership of $(HOME)/.local/share/applications (currently root-owned)"; \
+			sudo chown -R $(USER):$(USER) "$(HOME)/.local/share/applications"; \
+		fi; \
+		if [ ! -w "$(HOME)/.local/share/applications" ]; then \
+			echo "ERROR: Cannot write to $(HOME)/.local/share/applications even after ownership fix"; \
+			ls -ld "$(HOME)/.local/share/applications"; \
+			exit 1; \
+		fi; \
+	else \
+		echo "ERROR: Failed to create directory $(HOME)/.local/share/applications"; \
+		exit 1; \
+	fi
+	@mkdir -p $(HOME)/.local/share/icons/hicolor/scalable/apps 2>/dev/null || true
+	@if [ -d "$(HOME)/.local/share/icons/hicolor/scalable/apps" ]; then \
+		owner=$$(stat -c '%U' "$(HOME)/.local/share/icons/hicolor/scalable/apps" 2>/dev/null || stat -f '%Su' "$(HOME)/.local/share/icons/hicolor/scalable/apps" 2>/dev/null); \
+		if [ "$$owner" = "root" ]; then \
+			echo "  → Fixing ownership of $(HOME)/.local/share/icons/hicolor/scalable/apps (currently root-owned)"; \
+			sudo chown -R $(USER):$(USER) "$(HOME)/.local/share/icons/hicolor/scalable/apps"; \
+		fi; \
+		if [ ! -w "$(HOME)/.local/share/icons/hicolor/scalable/apps" ]; then \
+			echo "ERROR: Cannot write to $(HOME)/.local/share/icons/hicolor/scalable/apps even after ownership fix"; \
+			ls -ld "$(HOME)/.local/share/icons/hicolor/scalable/apps"; \
+			exit 1; \
+		fi; \
+	else \
+		echo "ERROR: Failed to create directory $(HOME)/.local/share/icons/hicolor/scalable/apps"; \
+		exit 1; \
+	fi
+	@mkdir -p $(HOME)/.local/share/systemd/user 2>/dev/null || true
+	@if [ -d "$(HOME)/.local/share/systemd/user" ]; then \
+		owner=$$(stat -c '%U' "$(HOME)/.local/share/systemd/user" 2>/dev/null || stat -f '%Su' "$(HOME)/.local/share/systemd/user" 2>/dev/null); \
+		if [ "$$owner" = "root" ]; then \
+			echo "  → Fixing ownership of $(HOME)/.local/share/systemd/user (currently root-owned)"; \
+			sudo chown -R $(USER):$(USER) "$(HOME)/.local/share/systemd/user"; \
+		fi; \
+		if [ ! -w "$(HOME)/.local/share/systemd/user" ]; then \
+			echo "ERROR: Cannot write to $(HOME)/.local/share/systemd/user even after ownership fix"; \
+			ls -ld "$(HOME)/.local/share/systemd/user"; \
+			exit 1; \
+		fi; \
+	else \
+		echo "ERROR: Failed to create directory $(HOME)/.local/share/systemd/user"; \
+		exit 1; \
+	fi
 	@# Install binaries
-	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(HOME)/.local/bin/
-	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(HOME)/.local/bin/
+	@echo "==> Installing binaries in $(HOME)/.local/bin"
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(HOME)/.local/bin/ || { echo "ERROR: Failed to copy $(BIN_MANAGER)"; exit 1; }
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(HOME)/.local/bin/ || { echo "ERROR: Failed to copy $(BIN_LAUNCHER)"; exit 1; }
+	@chmod +x $(HOME)/.local/bin/$(BIN_MANAGER)
+	@chmod +x $(HOME)/.local/bin/$(BIN_LAUNCHER)
 	@# Install desktop file with absolute path for launcher
 	@# Desktop files may not inherit user shell PATH on systemd-based desktop environments
 	@echo "==> Installing desktop file with absolute launcher path..."
@@ -288,15 +355,24 @@ install-user: build
 	@sudo udevadm trigger 2>/dev/null || true
 	@echo ""
 	@echo "=========================================="
-	@echo "Installation complete!"
+	@echo "Installation complete for atomic distro!"
 	@echo "=========================================="
-	@echo "Installed to: ~/.local"
 	@echo ""
-	@echo "Service status:"
-	@echo "  systemctl --user status arctis-manager.service"
+	@echo "Installed to: $(HOME)/.local"
 	@echo ""
-	@echo "Binary location:"
-	@echo "  ~/.local/bin/arctis-manager"
+	@echo "IMPORTANT NOTES FOR BAZZITE/ATOMIC DISTROS:"
+	@echo "1. Binaries are in $(HOME)/.local/bin"
+	@echo "   - Make sure $(HOME)/.local/bin is in your \$$PATH"
+	@echo "   - Add to ~/.bashrc if needed: export PATH=\"\$$HOME/.local/bin:\$$PATH\""
+	@echo ""
+	@echo "2. The systemd service has been enabled"
+	@echo "   - Check status: systemctl --user status arctis-manager.service"
+	@echo ""
+	@echo "3. Udev rules installed to /etc/udev/rules.d/"
+	@echo "   - These persist across system updates"
+	@echo "   - Unplug and replug your device to activate"
+	@echo ""
+	@echo "4. This installation survives system updates!"
 	@echo ""
 	@echo "To uninstall:"
 	@echo "  make uninstall"
@@ -305,27 +381,52 @@ install-user: build
 # System-wide installation
 install-system: build
 	@echo "==> Installing system-wide to $(PREFIX)..."
+	@# When DESTDIR is set, we're in packaging mode (like CHROOT in install.sh)
+	@if [ -n "$(DESTDIR)" ]; then \
+		echo "==> Packaging mode: installing to DESTDIR=$(DESTDIR)"; \
+	fi
+	@# Create directories
 	$(INSTALL) -d $(DESTDIR)$(PREFIX)/bin
 	$(INSTALL) -d $(DESTDIR)$(PREFIX)/share/applications
-	$(INSTALL) -d $(DESTDIR)/usr/share/icons/hicolor/scalable/apps
+	@# Icon location depends on prefix (matching install.sh logic)
+	@if [ "$(PREFIX)" = "/usr" ]; then \
+		$(INSTALL) -d $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps; \
+	else \
+		$(INSTALL) -d $(DESTDIR)/usr/share/icons/hicolor/scalable/apps; \
+	fi
 	$(INSTALL) -d $(DESTDIR)/usr/lib/systemd/user
-	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(DESTDIR)$(PREFIX)/bin/
-	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(DESTDIR)$(PREFIX)/bin/
-	$(INSTALL_DATA) $(DESKTOP_FILE) $(DESTDIR)$(PREFIX)/share/applications/
-	@# Update desktop database for system installation
+	@# Install binaries
+	@echo "==> Installing binaries in $(DESTDIR)$(PREFIX)/bin"
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(DESTDIR)$(PREFIX)/bin/ || { echo "ERROR: Failed to copy $(BIN_MANAGER)"; exit 1; }
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(DESTDIR)$(PREFIX)/bin/ || { echo "ERROR: Failed to copy $(BIN_LAUNCHER)"; exit 1; }
+	@# Install desktop file (no modification needed for system install, PATH should be available)
+	@echo "==> Installing desktop file"
+	$(INSTALL_DATA) $(DESKTOP_FILE) $(DESTDIR)$(PREFIX)/share/applications/ || { echo "ERROR: Failed to copy desktop file"; exit 1; }
+	@# Update desktop database (only if not in packaging mode)
 	@if [ -z "$(DESTDIR)" ] && command -v update-desktop-database >/dev/null 2>&1; then \
 		echo "==> Updating desktop database..."; \
 		sudo update-desktop-database $(PREFIX)/share/applications 2>/dev/null || true; \
 	fi
-	$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg
-	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(DESTDIR)/usr/lib/systemd/user/
+	@# Install icon (location depends on prefix, matching install.sh)
+	@echo "==> Installing icon file"
+	@if [ "$(PREFIX)" = "/usr" ]; then \
+		$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/arctis_manager.svg || { echo "ERROR: Failed to copy icon file"; exit 1; }; \
+	else \
+		$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg || { echo "ERROR: Failed to copy icon file"; exit 1; }; \
+	fi
+	@# Install systemd service
+	@echo "==> Installing systemd service"
+	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(DESTDIR)/usr/lib/systemd/user/ || { echo "ERROR: Failed to copy systemd service"; exit 1; }
+	@# Install udev rules (location depends on PREFIX, matching install.sh logic)
+	@echo "==> Installing udev rules"
 ifeq ($(PREFIX),/usr)
 	$(INSTALL) -d $(DESTDIR)/etc/udev/rules.d
-	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/etc/udev/rules.d/
+	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/etc/udev/rules.d/ || { echo "ERROR: Failed to copy udev rules"; exit 1; }
 else
 	$(INSTALL) -d $(DESTDIR)/usr/lib/udev/rules.d
-	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/usr/lib/udev/rules.d/
+	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/usr/lib/udev/rules.d/ || { echo "ERROR: Failed to copy udev rules"; exit 1; }
 endif
+	@# Only enable services and reload udev if not in packaging mode
 	@if [ -z "$(DESTDIR)" ]; then \
 		echo "==> Enabling systemd service..."; \
 		systemctl --user enable --now arctis-manager.service 2>/dev/null || true; \
@@ -338,6 +439,9 @@ endif
 	@echo "Installation complete!"
 	@echo "=========================================="
 	@echo "Installed to: $(PREFIX)"
+	@if [ -n "$(DESTDIR)" ]; then \
+		echo "Build root: $(DESTDIR)"; \
+	fi
 	@echo "=========================================="
 
 # Uninstallation
