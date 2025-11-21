@@ -73,9 +73,8 @@ test_distro() {
     # Create test script for inside container
     local test_script=$(mktemp)
     cat > "$test_script" <<'EOF'
-#!/bin/bash
+#!/bin/sh
 set -e
-set -o pipefail
 
 echo "==> Installing build dependencies..."
 if command -v apk >/dev/null 2>&1; then
@@ -132,13 +131,19 @@ EOF
 
     # Run test in container
     echo ""
+    # Use sh for Alpine, bash for others
+    local shell_cmd="bash"
+    if [[ "$docker_image" == *"alpine"* ]]; then
+        shell_cmd="sh"
+    fi
+
     if $CONTAINER_CMD run --rm \
         -v "$PROJECT_DIR:/workspace:ro" \
         -v "$test_script:/test.sh:ro" \
         -w /workspace \
         --tmpfs /tmp \
         "$docker_image" \
-        bash -c "cp -r /workspace /tmp/build && cd /tmp/build && /test.sh"; then
+        $shell_cmd -c "cp -r /workspace /tmp/build && cd /tmp/build && $shell_cmd /test.sh"; then
 
         print_pass "$distro_name"
         rm -f "$test_script"
