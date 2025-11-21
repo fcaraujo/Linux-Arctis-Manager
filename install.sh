@@ -232,7 +232,18 @@ function install() {
 
     echo "Installing desktop file in ${applications_dir}"
     dest_file="${applications_dir}/$(basename "${desktop_file}")"
-    superuserdo cp "${desktop_file}" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; exit 1; }
+
+    # For USER_INSTALL, we need to use absolute path in desktop file
+    # because ~/.local/bin may not be in PATH for all desktop environments
+    if [ -n "${USER_INSTALL}" ]; then
+        echo "  → Adjusting desktop file to use absolute path for launcher"
+        # Create a temporary modified desktop file
+        sed "s|Exec=arctis-manager-launcher|Exec=${bin_dir}/arctis-manager-launcher|g" "${desktop_file}" > "${desktop_file}.tmp"
+        superuserdo cp "${desktop_file}.tmp" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; rm -f "${desktop_file}.tmp"; exit 1; }
+        rm -f "${desktop_file}.tmp"
+    else
+        superuserdo cp "${desktop_file}" "${dest_file}" || { echo "ERROR: Failed to copy desktop file"; exit 1; }
+    fi
 
     echo "Installing icon file in ${icons_dir}"
     dest_file="${icons_dir}/arctis_manager.svg"
