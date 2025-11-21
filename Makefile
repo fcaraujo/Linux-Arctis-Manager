@@ -381,14 +381,14 @@ install-user: build
 # System-wide installation
 install-system: build
 	@echo "==> Installing system-wide to $(PREFIX)..."
-	@# When DESTDIR is set, we're in packaging mode (like CHROOT in install.sh)
+	@# When DESTDIR is set, we're in packaging mode
 	@if [ -n "$(DESTDIR)" ]; then \
 		echo "==> Packaging mode: installing to DESTDIR=$(DESTDIR)"; \
 	fi
 	@# Create directories
 	$(INSTALL) -d $(DESTDIR)$(PREFIX)/bin
 	$(INSTALL) -d $(DESTDIR)$(PREFIX)/share/applications
-	@# Icon location depends on prefix (matching install.sh logic)
+	@# Icon location depends on prefix
 	@if [ "$(PREFIX)" = "/usr" ]; then \
 		$(INSTALL) -d $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps; \
 	else \
@@ -407,7 +407,7 @@ install-system: build
 		echo "==> Updating desktop database..."; \
 		sudo update-desktop-database $(PREFIX)/share/applications 2>/dev/null || true; \
 	fi
-	@# Install icon (location depends on prefix, matching install.sh)
+	@# Install icon (location depends on prefix)
 	@echo "==> Installing icon file"
 	@if [ "$(PREFIX)" = "/usr" ]; then \
 		$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/arctis_manager.svg || { echo "ERROR: Failed to copy icon file"; exit 1; }; \
@@ -417,7 +417,7 @@ install-system: build
 	@# Install systemd service
 	@echo "==> Installing systemd service"
 	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(DESTDIR)/usr/lib/systemd/user/ || { echo "ERROR: Failed to copy systemd service"; exit 1; }
-	@# Install udev rules (location depends on PREFIX, matching install.sh logic)
+	@# Install udev rules (location depends on PREFIX)
 	@echo "==> Installing udev rules"
 ifeq ($(PREFIX),/usr)
 	$(INSTALL) -d $(DESTDIR)/etc/udev/rules.d

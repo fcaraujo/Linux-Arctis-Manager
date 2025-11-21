@@ -45,12 +45,7 @@ make dev          # Quick dev cycle: build + install to ~/.local
 make help         # Show all available targets
 ```
 
-**Or use the traditional install.sh** (still supported):
-```bash
-./install.sh      # Builds and installs (always full rebuild)
-```
-
-> 💡 **For developers**: The Makefile is significantly faster for iterative development. See `make help` for all options.
+> 💡 **For developers**: The Makefile provides incremental builds and is significantly faster for iterative development. See `make help` for all options.
 
 ### Installation Methods
 
@@ -107,12 +102,6 @@ PREFIX=/opt/arctis make install
 **Force user-local installation** (even on non-atomic distros):
 ```bash
 make install-user
-```
-
-**Alternative: Traditional install.sh** (still supported, always does full rebuild):
-```bash
-./install.sh              # Install
-UNINSTALL=1 ./install.sh  # Uninstall
 ```
 
 #### Installed files
@@ -268,21 +257,16 @@ Automated test scripts in `scripts/`:
 
 See [scripts/README.md](scripts/README.md) for detailed testing documentation.
 
-### Why Makefile vs install.sh?
+### Why Use the Makefile?
 
-**Makefile advantages:**
-- ⚡ **10-100x faster rebuilds** (incremental builds)
-- 🧹 **Persistent venv** (cached dependencies)
-- 🔧 **Separate build/install** (build once, install many times)
-- 🚀 **Parallel builds** (`make -j4`)
-- 📦 **Better for development** (quick iteration)
+The GNU Make-based build system provides several advantages:
 
-**install.sh advantages:**
-- 🎯 **Simple one-step** (no make knowledge needed)
-- ✅ **Always works** (full rebuild every time)
-- 📖 **Familiar** (existing documentation)
-
-**Both are supported!** Use install.sh for first-time users, Makefile for development.
+- ⚡ **10-100x faster rebuilds** - Incremental builds only recompile changed files
+- 🧹 **Persistent venv** - Cached dependencies between builds
+- 🔧 **Separate build/install** - Build once, install many times or to different locations
+- 🚀 **Parallel builds** - Use `make -j4` to speed up compilation
+- 📦 **Better for development** - Quick iteration cycles with `make dev`
+- 🎯 **Industry standard** - Uses standard DESTDIR/PREFIX conventions for packaging
 
 ## Need support?
 
