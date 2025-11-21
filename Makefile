@@ -260,8 +260,19 @@ install-user: build
 	@# Install binaries
 	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(HOME)/.local/bin/
 	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(HOME)/.local/bin/
-	@# Install desktop file
-	$(INSTALL_DATA) $(DESKTOP_FILE) $(HOME)/.local/share/applications/
+	@# Install desktop file with absolute path for launcher
+	@# Desktop files may not inherit user shell PATH on systemd-based desktop environments
+	@echo "==> Installing desktop file with absolute launcher path..."
+	@sed -e "s|Exec=arctis-manager-launcher|Exec=$(HOME)/.local/bin/arctis-manager-launcher|g" \
+	     -e "/^Exec=/a TryExec=$(HOME)/.local/bin/arctis-manager-launcher" \
+	     $(DESKTOP_FILE) > $(DESKTOP_FILE).tmp
+	$(INSTALL_DATA) $(DESKTOP_FILE).tmp $(HOME)/.local/share/applications/ArctisManager.desktop
+	@rm -f $(DESKTOP_FILE).tmp
+	@# Update desktop database
+	@if command -v update-desktop-database >/dev/null 2>&1; then \
+		echo "==> Updating desktop database..."; \
+		update-desktop-database $(HOME)/.local/share/applications 2>/dev/null || true; \
+	fi
 	@# Install icon
 	$(INSTALL_DATA) $(ICON_FILE) $(HOME)/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg
 	@# Install systemd service
@@ -301,6 +312,11 @@ install-system: build
 	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(DESTDIR)$(PREFIX)/bin/
 	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(DESTDIR)$(PREFIX)/bin/
 	$(INSTALL_DATA) $(DESKTOP_FILE) $(DESTDIR)$(PREFIX)/share/applications/
+	@# Update desktop database for system installation
+	@if [ -z "$(DESTDIR)" ] && command -v update-desktop-database >/dev/null 2>&1; then \
+		echo "==> Updating desktop database..."; \
+		sudo update-desktop-database $(PREFIX)/share/applications 2>/dev/null || true; \
+	fi
 	$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg
 	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(DESTDIR)/usr/lib/systemd/user/
 ifeq ($(PREFIX),/usr)
@@ -334,6 +350,10 @@ uninstall:
 		rm -f $(HOME)/.local/bin/$(BIN_MANAGER); \
 		rm -f $(HOME)/.local/bin/$(BIN_LAUNCHER); \
 		rm -f $(HOME)/.local/share/applications/ArctisManager.desktop; \
+		if command -v update-desktop-database >/dev/null 2>&1; then \
+			echo "==> Updating desktop database..."; \
+			update-desktop-database $(HOME)/.local/share/applications 2>/dev/null || true; \
+		fi; \
 		rm -f $(HOME)/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg; \
 		rm -f $(HOME)/.local/share/systemd/user/arctis-manager.service; \
 		systemctl --user daemon-reload; \
