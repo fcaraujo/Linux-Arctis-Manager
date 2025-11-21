@@ -347,6 +347,11 @@ install-user: build
 	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(HOME)/.local/share/systemd/user/
 	@systemctl --user daemon-reload
 	@systemctl --user enable --now arctis-manager.service
+	@# Enable user lingering so service starts on boot (before login)
+	@echo "==> Enabling user lingering for auto-start on boot..."
+	@loginctl enable-linger $(USER) 2>/dev/null || \
+		{ echo "WARNING: Could not enable lingering. Service will only start after login."; \
+		  echo "Run manually: loginctl enable-linger \$$USER"; }
 	@# Install udev rules (needs sudo)
 	@echo "==> Installing udev rules (requires sudo)..."
 	@sudo mkdir -p /etc/udev/rules.d
@@ -365,8 +370,10 @@ install-user: build
 	@echo "   - Make sure $(HOME)/.local/bin is in your \$$PATH"
 	@echo "   - Add to ~/.bashrc if needed: export PATH=\"\$$HOME/.local/bin:\$$PATH\""
 	@echo ""
-	@echo "2. The systemd service has been enabled"
+	@echo "2. The systemd service has been enabled AND user lingering is enabled"
+	@echo "   - Service will auto-start on boot (before login)"
 	@echo "   - Check status: systemctl --user status arctis-manager.service"
+	@echo "   - Check lingering: loginctl show-user \$$USER | grep Linger"
 	@echo ""
 	@echo "3. Udev rules installed to /etc/udev/rules.d/"
 	@echo "   - These persist across system updates"
@@ -461,6 +468,9 @@ uninstall:
 		rm -f $(HOME)/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg; \
 		rm -f $(HOME)/.local/share/systemd/user/arctis-manager.service; \
 		systemctl --user daemon-reload; \
+		echo "NOTE: User lingering was enabled during installation and is still active."; \
+		echo "      If you want to disable it (only if no other user services need it):"; \
+		echo "      loginctl disable-linger \$$USER"; \
 		sudo rm -f /etc/udev/rules.d/91-steelseries-arctis.rules 2>/dev/null || true; \
 		sudo udevadm control --reload 2>/dev/null || true; \
 		sudo udevadm trigger 2>/dev/null || true; \
