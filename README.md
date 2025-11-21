@@ -62,54 +62,57 @@ sudo rpm-ostree install python3-devel gcc
 systemctl reboot
 ```
 
-Or use toolbox (no reboot):
+**Install:**
 ```bash
-toolbox create arctis-build && toolbox enter arctis-build
 git clone https://github.com/elegos/Linux-Arctis-Manager.git
-cd Linux-Arctis-Manager && ./install.sh
+cd Linux-Arctis-Manager
+make install
 ```
 
-The installer **auto-detects** atomic distros and installs to `~/.local`:
+The installer **auto-detects** atomic distros and installs to `~/.local` (survives updates/rebases).
+
+**Uninstall:**
 ```bash
-./install.sh  # User-local installation, survives updates
+make uninstall
 ```
 
 **Notes:**
 - Files install to `~/.local` (survives updates/rebases)
 - Udev rules in `/etc/udev/rules.d/` (persists)
 - Unplug/replug headset after installation
-- Uninstall: `UNINSTALL=1 ./install.sh`
 
 #### 📦 For Traditional Linux Distributions
 
-Standard system-wide installation:
-
+**Install:**
 ```bash
-./install.sh
+git clone https://github.com/elegos/Linux-Arctis-Manager.git
+cd Linux-Arctis-Manager
+make install
 ```
 
-Or with custom prefix:
+Installs system-wide to `/usr/local` by default.
 
+**Uninstall:**
 ```bash
-PREFIX=/opt/arctis ./install.sh
+make uninstall
 ```
 
-To uninstall:
+#### 🔧 Advanced Options
 
+**Custom installation prefix:**
 ```bash
-UNINSTALL=1 ./install.sh
+PREFIX=/opt/arctis make install
 ```
 
-#### 🔧 Advanced: Force Installation Mode
-
-Override automatic detection:
-
+**Force user-local installation** (even on non-atomic distros):
 ```bash
-# Force user-local installation (even on non-atomic distros)
-USER_INSTALL=1 ./install.sh
+make install-user
+```
 
-# Force system-wide installation (not recommended on atomic distros!)
-USER_INSTALL=0 PREFIX=/usr/local ./install.sh
+**Alternative: Traditional install.sh** (still supported, always does full rebuild):
+```bash
+./install.sh              # Install
+UNINSTALL=1 ./install.sh  # Uninstall
 ```
 
 #### Installed files
