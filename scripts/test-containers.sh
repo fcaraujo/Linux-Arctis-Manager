@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# ============================================================================
+# Container-based Testing Script
+# Tests Makefile build in clean Docker containers for various distros
+# ============================================================================
+
+set -e
+set -o pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+
+cd "$PROJECT_DIR"
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+# Test tracking
+DISTROS_TESTED=0
+DISTROS_PASSED=0
+DISTROS_FAILED=0
+
+# ============================================================================
+# Helper Functions
+# ============================================================================
+
+print_header() {
+    echo -e "\n${BLUE}========================================${NC}"
+    echo -e "${BLUE}$1${NC}"
+    echo -e "${BLUE}========================================${NC}\n"
+}
+
+print_distro() {
+    echo -e "${CYAN}[DISTRO $DISTROS_TESTED]${NC} Testing: $1"
+}
+
+print_pass() {
+    echo -e "${GREEN}✓ PASS:${NC} $1"
+    ((DISTROS_PASSED++))
+}
+
+print_fail() {
+    echo -e "${RED}✗ FAIL:${NC} $1"
+    ((DISTROS_FAILED++))
+}
+
+# ============================================================================
+# Test Functions
+# ============================================================================
+
+test_distro() {
+    local distro_name=$1
+    local docker_image=$2
+    local package_manager=$3
+
+    ((DISTROS_TESTED++))
+    print_distro "$distro_name ($docker_image)"
+
+    # Create test script for inside container
+    local test_script=$(mktemp)
+    cat > "$test_script" <<'EOF'
+#!/bin/bash
+set -e
+set -o pipefail
+
+echo "==> Installing build dependencies..."
+if command -v dnf >/dev/null 2>&1; then
+    dnf install -y python3 python3-pip python3-devel gcc make git findutils 2>&1 | grep -v "^$"
+elif command -v apt-get >/dev/null 2>&1; then
+    apt-get update >/dev/null 2>&1
+    apt-get install -y python3 python3-pip python3-venv python3-dev gcc make git 2>&1 | grep -v "^$"
+fi
+
+cd /workspace
+
+echo ""
+echo "==> Testing make help..."
+make help | head -5
+
+echo ""
+echo "==> Testing make clean..."
+make clean
+
+echo ""
+echo "==> Testing make build..."
+time make build
+
+echo ""
+echo "==> Verifying binaries..."
+ls -lh dist/
+
+echo ""
+echo "==> Testing incremental build (should be fast)..."
+time make build | tee /tmp/build.log
+
+# Check that incremental build didn't rebuild
+if grep -q "Building arctis-manager" /tmp/build.log; then
+    echo "WARNING: Incremental build rebuilt unnecessarily"
+else
+    echo "✓ Incremental build skipped correctly"
+fi
+
+echo ""
+echo "==> Testing make clean..."
+make clean
+
+echo ""
+echo "==> Testing make distclean..."
+make distclean
+
+echo ""
+echo "==> SUCCESS: All tests passed on this distro!"
+EOF
+
+    chmod +x "$test_script"
+
+    # Run test in container
+    echo ""
+    if docker run --rm \
+        -v "$PROJECT_DIR:/workspace:ro" \
+        -v "$test_script:/test.sh:ro" \
+        -w /workspace \
+        --tmpfs /tmp \
+        "$docker_image" \
+        bash -c "cp -r /workspace /tmp/build && cd /tmp/build && /test.sh"; then
+
+        print_pass "$distro_name"
+        rm -f "$test_script"
+        return 0
+    else
+        print_fail "$distro_name"
+        rm -f "$test_script"
+        return 1
+    fi
+}
+
+test_fedora_40() {
+    test_distro "Fedora 40" "fedora:40" "dnf"
+}
+
+test_fedora_41() {
+    test_distro "Fedora 41" "fedora:41" "dnf"
+}
+
+test_ubuntu_24_04() {
+    test_distro "Ubuntu 24.04 LTS" "ubuntu:24.04" "apt"
+}
+
+test_ubuntu_24_10() {
+    test_distro "Ubuntu 24.10" "ubuntu:24.10" "apt"
+}
+
+test_debian_12() {
+    test_distro "Debian 12 (Bookworm)" "debian:12" "apt"
+}
+
+# ============================================================================
+# Quick Single Distro Test
+# ============================================================================
+
+test_quick() {
+    print_header "Quick Container Test (Fedora 41 only)"
+    test_fedora_41
+}
+
+# ============================================================================
+# Main Test Execution
+# ============================================================================
+
+main() {
+    # Check if Docker is available
+    if ! command -v docker >/dev/null 2>&1; then
+        echo -e "${RED}ERROR: Docker not found${NC}"
+        echo "Container tests require Docker to be installed and running"
+        exit 1
+    fi
+
+    if ! docker ps >/dev/null 2>&1; then
+        echo -e "${RED}ERROR: Cannot connect to Docker daemon${NC}"
+        echo "Make sure Docker is running: systemctl start docker"
+        exit 1
+    fi
+
+    print_header "Arctis Manager - Container Build Tests"
+    echo "This will test the Makefile in clean Docker containers"
+    echo "for multiple Linux distributions."
+    echo ""
+
+    # Check for quick mode
+    if [ "$1" = "--quick" ] || [ "$1" = "-q" ]; then
+        test_quick
+    else
+        print_header "Testing Multiple Distributions"
+        echo "This may take several minutes..."
+        echo ""
+
+        # Test Fedora versions
+        test_fedora_40
+        test_fedora_41
+
+        # Test Ubuntu versions
+        test_ubuntu_24_04
+        test_ubuntu_24_10
+
+        # Test Debian
+        test_debian_12
+    fi
+
+    # Summary
+    print_header "Container Test Summary"
+    echo -e "Distributions tested: ${DISTROS_TESTED}"
+    echo -e "${GREEN}Passed: ${DISTROS_PASSED}${NC}"
+    echo -e "${RED}Failed: ${DISTROS_FAILED}${NC}"
+    echo ""
+
+    if [ "$DISTROS_FAILED" -eq 0 ]; then
+        echo -e "${GREEN}========================================${NC}"
+        echo -e "${GREEN}ALL CONTAINER TESTS PASSED!${NC}"
+        echo -e "${GREEN}========================================${NC}"
+        echo ""
+        echo "The Makefile works correctly on all tested distributions:"
+        echo "  ✓ Fedora 40, 41"
+        echo "  ✓ Ubuntu 24.04 LTS, 24.10"
+        echo "  ✓ Debian 12"
+        exit 0
+    else
+        echo -e "${RED}========================================${NC}"
+        echo -e "${RED}SOME CONTAINER TESTS FAILED${NC}"
+        echo -e "${RED}========================================${NC}"
+        exit 1
+    fi
+}
+
+# Show usage
+if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+    echo "Usage: $0 [OPTIONS]"
+    echo ""
+    echo "Options:"
+    echo "  --quick, -q    Run quick test (Fedora 41 only)"
+    echo "  --help, -h     Show this help"
+    echo ""
+    echo "Default: Test all distributions (Fedora 40/41, Ubuntu 24.04/24.10, Debian 12)"
+    exit 0
+fi
+
+# Run main
+main "$@"

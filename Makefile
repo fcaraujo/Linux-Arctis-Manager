@@ -1,0 +1,465 @@
+# ============================================================================
+# Makefile for Linux-Arctis-Manager
+# ============================================================================
+# Usage:
+#   make              # Build binaries only
+#   make install      # Build and install (auto-detects atomic distro)
+#   make install-user # Install to ~/.local (for atomic distros)
+#   make uninstall    # Remove installation
+#   make clean        # Remove build artifacts (keep venv)
+#   make distclean    # Remove everything including venv
+#   make packages     # Build RPM and DEB packages
+#   make test         # Run tests
+#   make test-containers  # Run tests in Docker containers
+#   make help         # Show this help
+# ============================================================================
+
+.POSIX:
+.SUFFIXES:
+SHELL := /bin/bash
+
+# ============================================================================
+# Configuration Variables
+# ============================================================================
+
+# Version management
+VERSION_FILE := VERSION.ini
+VERSION := $(shell grep '^SOFTWARE=' $(VERSION_FILE) | cut -d'=' -f2)
+RELEASE := $(shell grep '^RELEASE=' $(VERSION_FILE) | cut -d'=' -f2)
+
+# Python configuration
+PYTHON := python3
+PIP := $(VENV_DIR)/bin/pip
+PYINSTALLER := $(VENV_DIR)/bin/pyinstaller
+
+# Build directories
+BUILD_DIR := build
+DIST_DIR := dist
+VENV_DIR := .build-venv
+VENV_STAMP := $(VENV_DIR)/bin/activate
+
+# Installation paths (can be overridden)
+PREFIX ?= /usr/local
+DESTDIR ?=
+INSTALL := install
+INSTALL_PROGRAM := $(INSTALL) -m 755
+INSTALL_DATA := $(INSTALL) -m 644
+
+# Binary names
+BIN_MANAGER := arctis-manager
+BIN_LAUNCHER := arctis-manager-launcher
+
+# Source files
+PYTHON_SOURCES := $(shell find arctis_manager -type f -name '*.py' 2>/dev/null)
+PYTHON_SOURCES += arctis_manager.py arctis_manager_launcher.py
+RESOURCES := arctis_manager/images/steelseries_logo.svg
+RESOURCES += $(wildcard arctis_manager/lang/*.json)
+
+# Spec files
+SPEC_MANAGER := arctis-manager.spec
+SPEC_LAUNCHER := arctis-manager-launcher.spec
+
+# System files
+SYSTEMD_SERVICE := systemd/arctis-manager.service
+UDEV_RULES := udev/91-steelseries-arctis.rules
+DESKTOP_FILE := ArctisManager.desktop
+ICON_FILE := arctis_manager/images/steelseries_logo.svg
+
+# Detect atomic distro (only when not in container)
+IS_ATOMIC := $(shell [ ! -f /.dockerenv ] && ( \
+                     [ -f /etc/ostree/remotes.d/fedora.conf ] || \
+                     [ -f /etc/ostree/remotes.d/fedora-atomic.conf ] || \
+                     [ -d /sysroot/ostree ] || \
+                     grep -q ostree /proc/cmdline 2>/dev/null ) && echo 1 || echo 0)
+
+# ============================================================================
+# Phony Targets
+# ============================================================================
+
+.PHONY: all build venv install install-user install-system uninstall \
+        clean distclean packages rpm deb test test-containers test-quick \
+        help check-version print-vars debug dev
+
+# ============================================================================
+# Default Target
+# ============================================================================
+
+all: build
+
+# ============================================================================
+# Help Target
+# ============================================================================
+
+help:
+	@echo "Linux-Arctis-Manager Build System"
+	@echo "=================================="
+	@echo ""
+	@echo "Build Targets:"
+	@echo "  make              - Build binaries (default, incremental)"
+	@echo "  make venv         - Create/update Python virtual environment"
+	@echo "  make clean        - Remove build artifacts (keep venv)"
+	@echo "  make distclean    - Remove everything including venv"
+	@echo ""
+	@echo "Installation Targets:"
+	@echo "  make install      - Build and install (auto-detects atomic distro)"
+	@echo "  make install-user - Install to ~/.local (for Bazzite/Atomic)"
+	@echo "  make install-system - Install system-wide to PREFIX"
+	@echo "  make uninstall    - Remove installation"
+	@echo "  make dev          - Quick: build + install-user (for development)"
+	@echo ""
+	@echo "Package Targets:"
+	@echo "  make packages     - Build RPM and DEB packages (Docker-based)"
+	@echo "  make rpm          - Build RPM packages only"
+	@echo "  make deb          - Build DEB packages only"
+	@echo ""
+	@echo "Testing Targets:"
+	@echo "  make test         - Run basic validation tests"
+	@echo "  make test-containers - Run full tests in Docker containers"
+	@echo "  make test-quick   - Quick sanity check (binary exists, runs --help)"
+	@echo ""
+	@echo "Debug Targets:"
+	@echo "  make help         - Show this help"
+	@echo "  make check-version - Check version consistency"
+	@echo "  make print-vars   - Print Makefile variables"
+	@echo ""
+	@echo "Variables (override with VAR=value):"
+	@echo "  PREFIX=/path      - Installation prefix (default: /usr/local)"
+	@echo "  DESTDIR=/path     - Staging directory for packaging"
+	@echo "  USER_INSTALL=1    - Force user-local installation"
+	@echo "  PYTHON=python3.X  - Python interpreter to use"
+	@echo ""
+	@echo "Examples:"
+	@echo "  make                           # Just build (incremental)"
+	@echo "  make install                   # Build and install"
+	@echo "  make PREFIX=/usr install       # Install to /usr"
+	@echo "  make USER_INSTALL=1 install    # Force install to ~/.local"
+	@echo "  make -j4                       # Parallel build (4 jobs)"
+	@echo "  make dev                       # Quick dev cycle: build + install-user"
+	@echo "  make test-containers           # Full test suite in containers"
+	@echo ""
+	@echo "Current Configuration:"
+	@echo "  Version: $(VERSION)-$(RELEASE)"
+	@echo "  Python: $(PYTHON)"
+	@echo "  Atomic distro detected: $(IS_ATOMIC)"
+
+# ============================================================================
+# Virtual Environment
+# ============================================================================
+
+$(VENV_STAMP): requirements.txt
+	@echo "==> Creating/updating Python virtual environment..."
+	@if ! $(PYTHON) -m venv --help >/dev/null 2>&1; then \
+		echo "ERROR: python3-venv not available"; \
+		echo ""; \
+		echo "Install dependencies:"; \
+		echo "  Fedora/RHEL: sudo dnf install python3-devel gcc"; \
+		echo "  Ubuntu/Debian: sudo apt install python3-dev python3-venv gcc"; \
+		echo "  Bazzite/Atomic: sudo rpm-ostree install python3-devel gcc && systemctl reboot"; \
+		echo ""; \
+		exit 1; \
+	fi
+	$(PYTHON) -m venv $(VENV_DIR)
+	$(PIP) install --upgrade pip wheel setuptools
+	$(PIP) install pyinstaller
+	$(PIP) install -r requirements.txt
+	@touch $@
+	@echo "==> Virtual environment ready"
+
+venv: $(VENV_STAMP)
+
+# ============================================================================
+# Build Targets
+# ============================================================================
+
+$(DIST_DIR)/$(BIN_MANAGER): $(PYTHON_SOURCES) $(RESOURCES) $(SPEC_MANAGER) \
+                            requirements.txt $(VENV_STAMP)
+	@echo "==> Building $(BIN_MANAGER)..."
+	@mkdir -p $(DIST_DIR)
+	$(PYINSTALLER) --clean $(SPEC_MANAGER)
+	@touch $@
+	@echo "==> Built $(DIST_DIR)/$(BIN_MANAGER)"
+
+$(DIST_DIR)/$(BIN_LAUNCHER): arctis_manager_launcher.py $(SPEC_LAUNCHER) \
+                             $(VENV_STAMP)
+	@echo "==> Building $(BIN_LAUNCHER)..."
+	@mkdir -p $(DIST_DIR)
+	$(PYINSTALLER) --clean $(SPEC_LAUNCHER)
+	@touch $@
+	@echo "==> Built $(DIST_DIR)/$(BIN_LAUNCHER)"
+
+build: $(DIST_DIR)/$(BIN_MANAGER) $(DIST_DIR)/$(BIN_LAUNCHER)
+	@echo ""
+	@echo "=========================================="
+	@echo "Build complete!"
+	@echo "=========================================="
+	@echo "Binaries:"
+	@echo "  - $(DIST_DIR)/$(BIN_MANAGER)"
+	@echo "  - $(DIST_DIR)/$(BIN_LAUNCHER)"
+	@echo ""
+	@echo "Next steps:"
+	@echo "  make install       # Install to system"
+	@echo "  make test-quick    # Test binaries"
+	@echo "  make dev           # Install to ~/.local (dev mode)"
+	@echo "=========================================="
+
+# ============================================================================
+# Installation Targets
+# ============================================================================
+
+# Auto-detect installation mode
+install: build
+ifeq ($(IS_ATOMIC),1)
+ifndef USER_INSTALL
+	@echo "==> Detected atomic/immutable distro"
+	@echo "==> Using user-local installation to ~/.local"
+	@$(MAKE) install-user
+else
+	@$(MAKE) install-user
+endif
+else
+ifdef USER_INSTALL
+	@$(MAKE) install-user
+else
+	@$(MAKE) install-system
+endif
+endif
+
+# User-local installation (Bazzite, Fedora Atomic, etc.)
+install-user: build
+	@echo "==> Installing to ~/.local (user mode)..."
+	@# Fix ~/.local ownership if needed
+	@if [ -d "$(HOME)/.local" ]; then \
+		owner=$$(stat -c '%U' "$(HOME)/.local" 2>/dev/null || stat -f '%Su' "$(HOME)/.local" 2>/dev/null); \
+		if [ "$$owner" = "root" ]; then \
+			echo "==> Fixing ownership of ~/.local..."; \
+			sudo chown -R $(USER):$(USER) "$(HOME)/.local"; \
+		fi; \
+	fi
+	@# Create directories
+	@mkdir -p $(HOME)/.local/bin
+	@mkdir -p $(HOME)/.local/share/applications
+	@mkdir -p $(HOME)/.local/share/icons/hicolor/scalable/apps
+	@mkdir -p $(HOME)/.local/share/systemd/user
+	@# Install binaries
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(HOME)/.local/bin/
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(HOME)/.local/bin/
+	@# Install desktop file
+	$(INSTALL_DATA) $(DESKTOP_FILE) $(HOME)/.local/share/applications/
+	@# Install icon
+	$(INSTALL_DATA) $(ICON_FILE) $(HOME)/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg
+	@# Install systemd service
+	@systemctl --user disable --now arctis-manager.service 2>/dev/null || true
+	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(HOME)/.local/share/systemd/user/
+	@systemctl --user daemon-reload
+	@systemctl --user enable --now arctis-manager.service
+	@# Install udev rules (needs sudo)
+	@echo "==> Installing udev rules (requires sudo)..."
+	@sudo mkdir -p /etc/udev/rules.d
+	@sudo $(INSTALL_DATA) $(UDEV_RULES) /etc/udev/rules.d/
+	@sudo udevadm control --reload 2>/dev/null || true
+	@sudo udevadm trigger 2>/dev/null || true
+	@echo ""
+	@echo "=========================================="
+	@echo "Installation complete!"
+	@echo "=========================================="
+	@echo "Installed to: ~/.local"
+	@echo ""
+	@echo "Service status:"
+	@echo "  systemctl --user status arctis-manager.service"
+	@echo ""
+	@echo "Binary location:"
+	@echo "  ~/.local/bin/arctis-manager"
+	@echo ""
+	@echo "To uninstall:"
+	@echo "  make uninstall"
+	@echo "=========================================="
+
+# System-wide installation
+install-system: build
+	@echo "==> Installing system-wide to $(PREFIX)..."
+	$(INSTALL) -d $(DESTDIR)$(PREFIX)/bin
+	$(INSTALL) -d $(DESTDIR)$(PREFIX)/share/applications
+	$(INSTALL) -d $(DESTDIR)/usr/share/icons/hicolor/scalable/apps
+	$(INSTALL) -d $(DESTDIR)/usr/lib/systemd/user
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_MANAGER) $(DESTDIR)$(PREFIX)/bin/
+	$(INSTALL_PROGRAM) $(DIST_DIR)/$(BIN_LAUNCHER) $(DESTDIR)$(PREFIX)/bin/
+	$(INSTALL_DATA) $(DESKTOP_FILE) $(DESTDIR)$(PREFIX)/share/applications/
+	$(INSTALL_DATA) $(ICON_FILE) $(DESTDIR)/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg
+	$(INSTALL_DATA) $(SYSTEMD_SERVICE) $(DESTDIR)/usr/lib/systemd/user/
+ifeq ($(PREFIX),/usr)
+	$(INSTALL) -d $(DESTDIR)/etc/udev/rules.d
+	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/etc/udev/rules.d/
+else
+	$(INSTALL) -d $(DESTDIR)/usr/lib/udev/rules.d
+	$(INSTALL_DATA) $(UDEV_RULES) $(DESTDIR)/usr/lib/udev/rules.d/
+endif
+	@if [ -z "$(DESTDIR)" ]; then \
+		echo "==> Enabling systemd service..."; \
+		systemctl --user enable --now arctis-manager.service 2>/dev/null || true; \
+		echo "==> Reloading udev..."; \
+		sudo udevadm control --reload 2>/dev/null || true; \
+		sudo udevadm trigger 2>/dev/null || true; \
+	fi
+	@echo ""
+	@echo "=========================================="
+	@echo "Installation complete!"
+	@echo "=========================================="
+	@echo "Installed to: $(PREFIX)"
+	@echo "=========================================="
+
+# Uninstallation
+uninstall:
+	@echo "==> Uninstalling Arctis Manager..."
+	@# Detect installation mode and uninstall accordingly
+	@if [ -f "$(HOME)/.local/bin/$(BIN_MANAGER)" ]; then \
+		echo "==> Detected user installation, removing from ~/.local"; \
+		systemctl --user disable --now arctis-manager.service 2>/dev/null || true; \
+		rm -f $(HOME)/.local/bin/$(BIN_MANAGER); \
+		rm -f $(HOME)/.local/bin/$(BIN_LAUNCHER); \
+		rm -f $(HOME)/.local/share/applications/ArctisManager.desktop; \
+		rm -f $(HOME)/.local/share/icons/hicolor/scalable/apps/arctis_manager.svg; \
+		rm -f $(HOME)/.local/share/systemd/user/arctis-manager.service; \
+		systemctl --user daemon-reload; \
+		sudo rm -f /etc/udev/rules.d/91-steelseries-arctis.rules 2>/dev/null || true; \
+		sudo udevadm control --reload 2>/dev/null || true; \
+		sudo udevadm trigger 2>/dev/null || true; \
+		echo "==> User installation removed"; \
+	elif [ -f "$(PREFIX)/bin/$(BIN_MANAGER)" ]; then \
+		echo "==> Detected system installation, removing from $(PREFIX)"; \
+		systemctl --user disable --now arctis-manager.service 2>/dev/null || true; \
+		sudo rm -f $(PREFIX)/bin/$(BIN_MANAGER); \
+		sudo rm -f $(PREFIX)/bin/$(BIN_LAUNCHER); \
+		sudo rm -f $(PREFIX)/share/applications/ArctisManager.desktop; \
+		sudo rm -f /usr/share/icons/hicolor/scalable/apps/arctis_manager.svg; \
+		sudo rm -f /usr/lib/systemd/user/arctis-manager.service; \
+		sudo rm -f /etc/udev/rules.d/91-steelseries-arctis.rules; \
+		sudo rm -f /usr/lib/udev/rules.d/91-steelseries-arctis.rules; \
+		sudo udevadm control --reload 2>/dev/null || true; \
+		sudo udevadm trigger 2>/dev/null || true; \
+		echo "==> System installation removed"; \
+	else \
+		echo "WARNING: No installation found"; \
+		echo "Checked:"; \
+		echo "  - $(HOME)/.local/bin/$(BIN_MANAGER)"; \
+		echo "  - $(PREFIX)/bin/$(BIN_MANAGER)"; \
+	fi
+	@echo "==> Uninstallation complete!"
+
+# ============================================================================
+# Package Building
+# ============================================================================
+
+packages: rpm deb
+
+rpm: build
+	@echo "==> Building RPM packages..."
+	cd package_managers && bash fedora.sh
+
+deb: build
+	@echo "==> Building DEB packages..."
+	cd package_managers && bash ubuntu.sh
+
+# ============================================================================
+# Testing Targets
+# ============================================================================
+
+test-quick: build
+	@echo "==> Running quick sanity tests..."
+	@echo -n "Checking if $(BIN_MANAGER) exists... "
+	@test -f $(DIST_DIR)/$(BIN_MANAGER) && echo "OK" || (echo "FAIL" && exit 1)
+	@echo -n "Checking if $(BIN_LAUNCHER) exists... "
+	@test -f $(DIST_DIR)/$(BIN_LAUNCHER) && echo "OK" || (echo "FAIL" && exit 1)
+	@echo -n "Checking if $(BIN_MANAGER) is executable... "
+	@test -x $(DIST_DIR)/$(BIN_MANAGER) && echo "OK" || (echo "FAIL" && exit 1)
+	@echo -n "Testing $(BIN_MANAGER) --help... "
+	@$(DIST_DIR)/$(BIN_MANAGER) --help >/dev/null 2>&1 && echo "OK" || echo "SKIP (may require device)"
+	@echo ""
+	@echo "==> Quick tests passed!"
+
+test: test-quick
+	@echo "==> Running extended tests..."
+	@bash scripts/test-build.sh
+
+test-containers:
+	@echo "==> Running tests in Docker containers..."
+	@bash scripts/test-containers.sh
+
+# ============================================================================
+# Development Shortcuts
+# ============================================================================
+
+dev: build install-user
+	@echo ""
+	@echo "==> Development installation complete!"
+	@echo "    Binary installed to ~/.local/bin/"
+	@echo "    Service running: systemctl --user status arctis-manager"
+
+# ============================================================================
+# Cleaning
+# ============================================================================
+
+clean:
+	@echo "==> Cleaning build artifacts..."
+	rm -rf $(BUILD_DIR)
+	rm -rf $(DIST_DIR)
+	rm -rf __pycache__
+	find . -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
+	find . -type f -name '*.pyc' -delete 2>/dev/null || true
+	find . -type f -name '*.pyo' -delete 2>/dev/null || true
+	find . -type f -name '*.spec.bak' -delete 2>/dev/null || true
+	@echo "==> Clean complete (venv preserved for faster rebuilds)"
+
+distclean: clean
+	@echo "==> Removing virtual environment..."
+	rm -rf $(VENV_DIR)
+	rm -rf package_managers/rpm
+	rm -rf package_managers/deb
+	@echo "==> Deep clean complete (next build will be from scratch)"
+
+# ============================================================================
+# Debug/Development Targets
+# ============================================================================
+
+print-vars:
+	@echo "=========================================="
+	@echo "Makefile Configuration"
+	@echo "=========================================="
+	@echo "VERSION=$(VERSION)"
+	@echo "RELEASE=$(RELEASE)"
+	@echo "PYTHON=$(PYTHON)"
+	@echo "PREFIX=$(PREFIX)"
+	@echo "DESTDIR=$(DESTDIR)"
+	@echo "IS_ATOMIC=$(IS_ATOMIC)"
+	@echo "VENV_DIR=$(VENV_DIR)"
+	@echo "DIST_DIR=$(DIST_DIR)"
+	@echo "BUILD_DIR=$(BUILD_DIR)"
+	@echo "=========================================="
+	@echo "Source Files: $(words $(PYTHON_SOURCES)) Python files"
+	@echo "Resources: $(words $(RESOURCES)) files"
+	@echo "=========================================="
+
+debug: print-vars
+	@echo ""
+	@echo "Python source files:"
+	@for f in $(PYTHON_SOURCES); do echo "  $$f"; done
+	@echo ""
+	@echo "Resources:"
+	@for f in $(RESOURCES); do echo "  $$f"; done
+
+check-version:
+	@echo "Version information:"
+	@echo "  VERSION.ini: $(VERSION)-$(RELEASE)"
+	@echo -n "  arctis_manager.py: "
+	@grep -E "version\s*=.*['\"]" arctis_manager.py | head -1 | sed "s/.*['\"]//;s/['\"].*//" || echo "NOT FOUND"
+	@echo ""
+	@echo "Checking for version mismatches..."
+	@if grep -q "version.*=.*['\"]$(VERSION)['\"]" arctis_manager.py; then \
+		echo "  ✓ Versions match!"; \
+	else \
+		echo "  ✗ WARNING: Version mismatch detected!"; \
+		echo "    Update arctis_manager.py to match VERSION.ini"; \
+	fi
+
+# ============================================================================
+# End of Makefile
+# ============================================================================

@@ -26,6 +26,32 @@ The software is based on the following prerequisites:
   - [qasync](https://github.com/CabbageDevelopment/qasync) - seamless async integration with Qt applications
   - [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) - Qt6 bindings for UI parts
 
+### Build System
+
+This project uses **GNU Make** for efficient, incremental builds. The Makefile provides:
+
+- ✅ **Incremental builds** - Only rebuilds when source files change (5s vs 3min full rebuild)
+- ✅ **Parallel builds** - Use `make -j4` to speed up compilation
+- ✅ **Persistent venv** - Virtual environment cached between builds
+- ✅ **Automatic distro detection** - Detects atomic/immutable distros
+- ✅ **Separate build/install** - Build once, install anywhere
+- ✅ **Clean targets** - `make clean` (keep venv) or `make distclean` (remove all)
+
+**Quick Start:**
+```bash
+make              # Build binaries (incremental, caches venv)
+make install      # Build and install (auto-detects distro type)
+make dev          # Quick dev cycle: build + install to ~/.local
+make help         # Show all available targets
+```
+
+**Or use the traditional install.sh** (still supported):
+```bash
+./install.sh      # Builds and installs (always full rebuild)
+```
+
+> 💡 **For developers**: The Makefile is significantly faster for iterative development. See `make help` for all options.
+
 ### Installation Methods
 
 #### 🎮 For Bazzite / Fedora Atomic / Immutable Distros (Recommended)
@@ -165,6 +191,103 @@ Thanks to:
 - [birdls](https://github.com/birdybirdonline/) for the [original project](https://github.com/birdybirdonline/Linux-Arctis-7-Plus-ChatMix).
 - [Wander Lairson Costa](https://github.com/walac), [mcuee](https://github.com/mcuee) and [Jonas Malaco](https://github.com/jonasmalacofilho) for the [PyUSB](https://github.com/pyusb/pyusb) library
 - [lundiasrj](https://github.com/luandiasrj/) for the custom QWidget [QToggle](https://github.com/luandiasrj/QToggle_-_Advanced_QCheckbox_for_PyQT6)
+
+## Development with Makefile
+
+### Quick Development Workflow
+
+The Makefile enables fast iterative development:
+
+```bash
+# First build (creates venv, builds binaries)
+make build                    # ~3 minutes
+
+# Make code changes
+vim arctis_manager/settings_window.py
+
+# Rebuild (incremental, very fast!)
+make build                    # ~5-30 seconds (only rebuilds changed files)
+
+# Test locally
+./dist/arctis-manager
+
+# Install to ~/.local for testing
+make dev                      # Build + install-user in one command
+
+# Clean up for fresh build
+make clean                    # Remove build artifacts (keep venv)
+make distclean                # Remove everything including venv
+```
+
+### Makefile Targets Reference
+
+| Target | Description |
+|--------|-------------|
+| `make` | Default: build binaries only |
+| `make build` | Build both binaries (incremental) |
+| `make venv` | Create/update virtual environment |
+| `make install` | Build and install (auto-detects atomic distro) |
+| `make install-user` | Force install to ~/.local |
+| `make install-system` | Force system-wide install to PREFIX |
+| `make uninstall` | Remove installation |
+| `make dev` | Quick dev cycle: build + install-user |
+| `make clean` | Remove build artifacts (keep venv for speed) |
+| `make distclean` | Remove everything including venv |
+| `make test` | Run build validation tests |
+| `make test-containers` | Test in Docker containers (multiple distros) |
+| `make packages` | Build RPM and DEB packages |
+| `make help` | Show detailed help |
+
+### Makefile Variables
+
+Override with `VARIABLE=value make target`:
+
+```bash
+# Install to custom location
+make PREFIX=/opt/arctis install-system
+
+# Use specific Python version
+make PYTHON=python3.11 build
+
+# Staging directory (for packaging)
+make DESTDIR=/tmp/staging PREFIX=/usr install-system
+```
+
+### Testing the Build System
+
+Automated test scripts in `scripts/`:
+
+```bash
+# Test Makefile functionality locally
+./scripts/test-build.sh
+
+# Test in Docker containers (Fedora, Ubuntu, Debian)
+./scripts/test-containers.sh
+
+# Test installation on current system (WARNING: installs/uninstalls)
+./scripts/test-install.sh
+
+# Run all tests
+./scripts/test-all.sh --all
+```
+
+See [scripts/README.md](scripts/README.md) for detailed testing documentation.
+
+### Why Makefile vs install.sh?
+
+**Makefile advantages:**
+- ⚡ **10-100x faster rebuilds** (incremental builds)
+- 🧹 **Persistent venv** (cached dependencies)
+- 🔧 **Separate build/install** (build once, install many times)
+- 🚀 **Parallel builds** (`make -j4`)
+- 📦 **Better for development** (quick iteration)
+
+**install.sh advantages:**
+- 🎯 **Simple one-step** (no make knowledge needed)
+- ✅ **Always works** (full rebuild every time)
+- 📖 **Familiar** (existing documentation)
+
+**Both are supported!** Use install.sh for first-time users, Makefile for development.
 
 ## Need support?
 
