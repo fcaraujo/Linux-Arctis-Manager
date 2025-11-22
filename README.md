@@ -120,6 +120,61 @@ make install-user
 - `/usr/share/icons/hicolor/scalable/apps/arctis_manager.svg`: app icon
 - `$PREFIX/share/applications/ArctisManager.desktop`: desktop entry
 
+## Configuration
+
+### Tray Icon Color Customization
+
+The system tray icon color can be customized for better visibility with different status bar themes (e.g., waybar with light themes).
+
+**Environment Variable:** `ARCTIS_TRAY_ICON_COLOR`
+
+**Values:**
+- `auto` (default) - Automatically detects color from Qt theme
+- `light` - Forces white/light icon (recommended for dark status bar backgrounds)
+- `dark` - Forces black/dark icon (recommended for light status bar backgrounds)
+
+**Configuration Methods:**
+
+1. **Systemd Service Override** (recommended for permanent changes):
+   ```bash
+   # Create override directory
+   mkdir -p ~/.config/systemd/user/arctis-manager.service.d
+
+   # Create override configuration
+   cat > ~/.config/systemd/user/arctis-manager.service.d/tray-icon.conf << 'EOF'
+   [Service]
+   Environment="ARCTIS_TRAY_ICON_COLOR=light"
+   EOF
+
+   # Reload and restart service
+   systemctl --user daemon-reload
+   systemctl --user restart arctis-manager
+   ```
+
+2. **Modify Service Template** (before installation):
+
+   Edit `systemd/arctis-manager.service` before running `make install` and change:
+   ```ini
+   Environment="ARCTIS_TRAY_ICON_COLOR=light"
+   ```
+   to your preferred value (`auto`, `light`, or `dark`).
+
+**Example for Waybar with ml4w/light theme:**
+
+Since ml4w/light uses a light background color, the icon needs to be white/light to be visible:
+
+```bash
+mkdir -p ~/.config/systemd/user/arctis-manager.service.d
+cat > ~/.config/systemd/user/arctis-manager.service.d/tray-icon.conf << 'EOF'
+[Service]
+Environment="ARCTIS_TRAY_ICON_COLOR=light"
+Environment="QT_QPA_PLATFORMTHEME=gtk3"
+Environment="QT_STYLE_OVERRIDE=Adwaita-Light"
+EOF
+systemctl --user daemon-reload
+systemctl --user restart arctis-manager
+```
+
 ## Screenshots
 
 ### System tray application

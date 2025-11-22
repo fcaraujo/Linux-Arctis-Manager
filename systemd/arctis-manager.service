@@ -9,6 +9,13 @@ StartLimitBurst=15
 
 [Service]
 Type=simple
+# Tray icon color configuration for waybar/light themes
+# Set to 'light' for light/white icon (dark backgrounds)
+# Set to 'dark' for dark/black icon (light backgrounds)
+# Set to 'auto' or unset for automatic Qt theme detection (default)
+Environment="ARCTIS_TRAY_ICON_COLOR=light"
+Environment="QT_QPA_PLATFORMTHEME=gtk3"
+Environment="QT_STYLE_OVERRIDE=Adwaita-Light"
 # Wait for Wayland compositor to be fully ready
 # Checks for actual socket file (more reliable than env vars with lingering)
 ExecStartPre=/bin/sh -c 'echo "Waiting for compositor..."; for i in $(seq 1 60); do if [ -S "${XDG_RUNTIME_DIR}/wayland-0" ] || [ -S "${XDG_RUNTIME_DIR}/wayland-1" ] || [ -n "$DISPLAY" ]; then echo "Compositor ready after ${i}s"; exit 0; fi; sleep 0.5; done; echo "Timeout - starting anyway"; exit 0'
