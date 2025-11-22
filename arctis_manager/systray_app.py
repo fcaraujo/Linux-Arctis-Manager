@@ -1,6 +1,5 @@
 import locale
 import logging
-import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -79,14 +78,10 @@ class SystrayApp:
         self.log.setLevel(log_level)
 
     def on_tray_icon_activated(self, reason: QSystemTrayIcon.ActivationReason):
+        self.log.debug(f'Tray icon activated with reason: {reason}')
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
-            try:
-                subprocess.Popen(['arctis-manager-launcher'],
-                               stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
-                self.log.debug('Launched arctis-manager-launcher')
-            except Exception as e:
-                self.log.error(f'Failed to launch arctis-manager-launcher: {e}')
+            self.log.debug('Double click detected, opening settings window')
+            self.open_settings_window()
 
     async def start(self):
         self.log.info('Starting Systray app.')
@@ -152,6 +147,10 @@ class SystrayApp:
             self._settings_window.update_status(self.last_device_status)
 
     def open_settings_window(self):
+        if not hasattr(self, '_device_manager') or self.last_device_status is None:
+            self.log.warning('Cannot open settings window: no device manager or device status available')
+            return
+
         if hasattr(self, '_settings_window') and self._settings_window.isVisible():
             self._settings_window.raise_()
             return
