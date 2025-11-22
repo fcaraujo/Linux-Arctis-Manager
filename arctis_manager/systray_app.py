@@ -65,6 +65,7 @@ class SystrayApp:
 
         self.tray_icon = QSystemTrayIcon(QIcon(pixmap), parent=self.app)
         self.tray_icon.setToolTip('Arctis Manager')
+        self.tray_icon.activated.connect(self.on_tray_icon_activated)
 
         lang_code, _ = locale.getdefaultlocale()
         lang_code = lang_code.split('_')[0]
@@ -75,6 +76,10 @@ class SystrayApp:
     def setup_logger(self, log_level: int):
         self.log = logging.getLogger('SystrayApp')
         self.log.setLevel(log_level)
+
+    def on_tray_icon_activated(self, reason: QSystemTrayIcon.ActivationReason):
+        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self.open_settings_window()
 
     async def start(self):
         self.log.info('Starting Systray app.')
@@ -140,6 +145,10 @@ class SystrayApp:
             self._settings_window.update_status(self.last_device_status)
 
     def open_settings_window(self):
+        if not hasattr(self, '_device_manager') or self.last_device_status is None:
+            self.log.debug('Cannot open settings window: no device connected')
+            return
+
         if hasattr(self, '_settings_window') and self._settings_window.isVisible():
             self._settings_window.raise_()
             return
