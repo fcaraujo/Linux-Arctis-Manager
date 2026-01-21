@@ -20,8 +20,9 @@ Environment="QT_STYLE_OVERRIDE=Adwaita-Light"
 # Checks for actual socket file (more reliable than env vars with lingering)
 ExecStartPre=/bin/sh -c 'echo "Waiting for compositor..."; for i in $(seq 1 60); do if [ -S "${XDG_RUNTIME_DIR}/wayland-0" ] || [ -S "${XDG_RUNTIME_DIR}/wayland-1" ] || [ -n "$DISPLAY" ]; then echo "Compositor ready after ${i}s"; exit 0; fi; sleep 0.5; done; echo "Timeout - starting anyway"; exit 0'
 ExecStart=%h/.local/bin/arctis-manager
-Restart=on-failure
-RestartSec=5
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
 
 [Install]
 # Use default.target for compatibility with standalone compositors (Hyprland, Sway)

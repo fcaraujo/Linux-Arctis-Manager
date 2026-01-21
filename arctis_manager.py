@@ -54,6 +54,9 @@ if __name__ == '__main__':
     # Init the translations with the logging level
     i18n = Translations.get_instance(log_level=log_level)
 
+    # Container to hold event_loop reference for shutdown handler
+    shutdown_controller = {'event_loop': None}
+
     def sigterm_handler(sig=None, frame=None):
         daemon.stop()
         if not args.daemon_only:
@@ -61,6 +64,10 @@ if __name__ == '__main__':
             dbus_manager.stop()
 
         i18n.debug_hit_cache()
+
+        # Stop the event loop to allow clean exit
+        if shutdown_controller['event_loop']:
+            shutdown_controller['event_loop'].stop()
 
     signal.signal(signal.SIGINT, sigterm_handler)
     signal.signal(signal.SIGTERM, sigterm_handler)
@@ -71,6 +78,7 @@ if __name__ == '__main__':
 
     event_loop = QEventLoop(app)
     asyncio.set_event_loop(event_loop)
+    shutdown_controller['event_loop'] = event_loop
 
     async def async_exception(coro: Coroutine, logger: logging.Logger = logging.getLogger('ArctisManager')):
         try:
@@ -86,3 +94,5 @@ if __name__ == '__main__':
 
     with event_loop:
         event_loop.run_forever()
+
+    sys.exit(0)

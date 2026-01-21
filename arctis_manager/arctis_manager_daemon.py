@@ -1,4 +1,6 @@
+from arctis_manager.app_router import AppRouter
 from arctis_manager.device_manager import DeviceManager, DeviceStatus, InterfaceEndpoint
+from arctis_manager.sleep_handler import SleepHandler
 from typing import Callable
 import asyncio
 import inspect
@@ -8,6 +10,7 @@ import pkgutil
 import re
 import subprocess
 import sys
+import time
 import usb.core
 import arctis_manager.devices
 
@@ -37,6 +40,7 @@ class ArctisManagerDaemon:
 
     def __init__(self, log_level: int = logging.INFO):
         self.setup_logger(log_level)
+        self.log_level = log_level
 
         self.device = None
 
@@ -48,6 +52,15 @@ class ArctisManagerDaemon:
 
         self._shutdown = False
         self._shutting_down = False
+
+        # Sleep handler for suspend/resume detection
+        self.sleep_handler = SleepHandler(
+            on_sleep_callback=self.die_gracefully,
+            log_level=log_level
+        )
+
+        # App router for routing applications to specific sinks
+        self.app_router = AppRouter(log_level=log_level)
 
     def setup_logger(self, log_level: int):
         self.log = logging.getLogger('Daemon')
@@ -83,6 +96,40 @@ class ArctisManagerDaemon:
                 os.system(f'pw-cli destroy {node} 1>/dev/null 2>&1')
         finally:
             pass
+
+    def _create_pw_link_with_retry(self, source: str, target: str, max_retries: int = 5, delay: float = 0.3) -> bool:
+        """
+        Create a PipeWire link with retry logic.
+
+        Args:
+            source: Source port (e.g., 'Arctis_Chat:monitor_FL')
+            target: Target port (e.g., 'alsa_output...:playback_FL')
+            max_retries: Maximum number of retry attempts
+            delay: Delay between retries in seconds
+
+        Returns:
+            True if link was created successfully, False otherwise.
+        """
+        for attempt in range(max_retries):
+            result = subprocess.run(
+                ['pw-link', source, target],
+                capture_output=True,
+                text=True
+            )
+            if result.returncode == 0:
+                return True
+
+            # Check if link already exists (not an error)
+            if 'File exists' in result.stderr:
+                self.log.debug(f'Link already exists: {source} -> {target}')
+                return True
+
+            if attempt < max_retries - 1:
+                self.log.debug(f'Link failed (attempt {attempt + 1}/{max_retries}), retrying: {result.stderr.strip()}')
+                time.sleep(delay)
+
+        self.log.warning(f'Failed to create link after {max_retries} attempts: {source} -> {target}')
+        return False
 
     def register_pulseaudio_nodes(self) -> None:
         self.cleanup_pulseaudio_nodes()
@@ -126,13 +173,18 @@ class ArctisManagerDaemon:
             self.log.error('Failed to create PulseAudio nodes.', exc_info=True)
             sys.exit(103)
 
+        # Small delay to let PipeWire register the new nodes
+        time.sleep(0.5)
+
         self.log.info('Setting PulseAudio channel links.')
         for node in DEV_PA_NODES.values():
             try:
                 for position in self.device_manager.get_audio_position():
                     pos_name = position.value
-                    self.log.debug(f'Setting "{node}:monitor_{pos_name}" > "{default_sink}:playback_{pos_name}"')
-                    os.system(f'pw-link "{node}:monitor_{pos_name}" "{default_sink}:playback_{pos_name}" 1>/dev/null')
+                    source = f'{node}:monitor_{pos_name}'
+                    target = f'{default_sink}:playback_{pos_name}'
+                    self.log.debug(f'Setting "{source}" > "{target}"')
+                    self._create_pw_link_with_retry(source, target)
             except Exception as e:
                 self.log.error(f'Failed to set {node}\'s audio positions.', exc_info=True)
                 sys.exit(104)
@@ -230,6 +282,8 @@ class ArctisManagerDaemon:
                 tg.create_task(self.listen_usb_endpoint(interface_endpoint))
 
             tg.create_task(self.request_headset_state_loop())
+            tg.create_task(self.sleep_handler.start())
+            tg.create_task(self.app_router.start())
 
             self.log.debug('Starting main loop.')
 
@@ -250,7 +304,7 @@ class ArctisManagerDaemon:
 
         while not self._shutdown:
             try:
-                read_input = await asyncio.to_thread(self.device.read, self.addr, 64)
+                read_input = await asyncio.to_thread(self.device.read, self.addr, 64, timeout=1000)
                 device_state = self.device_manager.manage_input_data(read_input, interface_endpoint)
 
                 # These lines probably should be collapsed on a single 'for' loop
@@ -334,6 +388,11 @@ class ArctisManagerDaemon:
 
         self.log.debug('Setting shutdown flag.')
         self._shutdown = True
+
+        # Stop the sleep handler and app router
+        self.sleep_handler.stop()
+        self.app_router.stop()
+
         self.log.info('Removing PulseAudio nodes.')
         self.cleanup_pulseaudio_nodes()
 
