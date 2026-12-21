@@ -1,8 +1,13 @@
 [Unit]
 Description=Arctis Manager
 Wants=dev-steelseries-arctis.device
-# Start after graphical session if available, fallback to default.target
-After=graphical-session.target default.target sound.target
+# Start after the graphical session. NOTE: do NOT add default.target here —
+# this unit is WantedBy=default.target, and ordering after the target that
+# starts it creates a boot-time ordering cycle with arctis-watch.service
+# (which is ordered After=this unit); systemd then deletes this unit's start
+# job and the Arctis_Game/Arctis_Chat sinks never appear. The ExecStartPre
+# compositor wait below covers session readiness anyway.
+After=graphical-session.target sound.target
 ConditionEnvironment=XDG_RUNTIME_DIR
 StartLimitInterval=3min
 StartLimitBurst=15
