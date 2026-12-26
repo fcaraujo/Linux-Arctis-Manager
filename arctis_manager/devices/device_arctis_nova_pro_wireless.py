@@ -66,6 +66,14 @@ class ArctisNovaProWirelessDevice(DeviceManager):
 
         local_settings = self.get_local_settings()
 
+        # Restore the last persisted chatmix position: dial packets (0x07 0x45)
+        # only arrive on movement, so without this the sinks would sit at the
+        # 100% default until the user touches the dial after a restart.
+        if local_settings.get('game_mix') is not None:
+            self.game_mix = local_settings['game_mix'] / 100
+        if local_settings.get('chat_mix') is not None:
+            self.chat_mix = local_settings['chat_mix'] / 100
+
         commands = [
             # Command, expects response
 
@@ -122,6 +130,7 @@ class ArctisNovaProWirelessDevice(DeviceManager):
     def manage_input_data(self, data: list[int], endpoint: InterfaceEndpoint) -> DeviceState:
         volume = 1
         device_status = None
+        mix_updated = False
 
         if endpoint == InterfaceEndpoint(7, 0):
             # Volume control is managed by the GameDAC
@@ -133,6 +142,12 @@ class ArctisNovaProWirelessDevice(DeviceManager):
                 self.log.debug('Received volume control data.')
                 self.game_mix = data[2] / 100  # Ranges from 0 to 100
                 self.chat_mix = data[3] / 100  # Ranges from 0 to 100
+                mix_updated = True
+                # Persist the dial position (0-100) so customized balances survive
+                # daemon restarts: dial packets only arrive on movement.
+                self._local_config['game_mix'] = data[2]
+                self._local_config['chat_mix'] = data[3]
+                self.save_local_settings()
             elif len(data) >= 16 and data[0] == 0x06 and data[1] == 0xb0:
                 # https://github.com/Sapd/HeadsetControl/blob/master/src/devices/steelseries_arctis_nova_pro_wireless.c#L242
                 device_status = DeviceStatus(
@@ -165,6 +180,7 @@ class ArctisNovaProWirelessDevice(DeviceManager):
             game_mix=self.game_mix if self.game_mix is not None else 1,
             chat_mix=self.chat_mix if self.chat_mix is not None else 1,
             device_status=device_status,
+            mix_updated=mix_updated,
         )
 
     @staticmethod

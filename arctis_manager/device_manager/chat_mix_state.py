@@ -20,6 +20,12 @@ class DeviceState:
     '''The device status (advanced features)'''
     device_status: DeviceStatus
 
+    '''True only when this packet carried a chatmix/volume update that should be
+    applied to the sinks. Status packets (e.g. the 5s dongle refresh responses)
+    leave it False: re-applying an empty mix would slam both sinks to the 100%
+    default and wipe customized balances.'''
+    mix_updated: bool = False
+
     def __post_init__(self):
         for attr in ['game_volume', 'chat_volume', 'game_mix', 'chat_mix']:
             value = getattr(self, attr)

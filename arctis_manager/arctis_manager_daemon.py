@@ -271,6 +271,10 @@ class ArctisManagerDaemon:
         self.log.info('Registering PulseAudio nodes.')
         self.register_pulseaudio_nodes()
 
+        # Restore the persisted chatmix onto the freshly created sinks right
+        # away — the dial packets only arrive on movement.
+        self.apply_chatmix_to_sinks()
+
         self.set_default_audio_sink()
 
         async with asyncio.TaskGroup() as tg:
@@ -291,6 +295,22 @@ class ArctisManagerDaemon:
     def _normalize_audio(volume, mix):
         return int(round((volume * mix) * 100, 0))
 
+    def apply_chatmix_to_sinks(self) -> None:
+        '''
+        Applies the device's current chatmix state to the virtual sinks.
+
+        Called once at startup after sink creation: dial packets (0x07 0x45) only
+        arrive on movement, so without this the sinks would sit at PipeWire
+        defaults until the user touches the dial after a restart/resume.
+        '''
+        game_mix = getattr(self.device_manager, 'game_mix', None)
+        chat_mix = getattr(self.device_manager, 'chat_mix', None)
+        default_device_volume = "{}%".format(self._normalize_audio(1, game_mix if game_mix is not None else 1))
+        virtual_device_volume = "{}%".format(self._normalize_audio(1, chat_mix if chat_mix is not None else 1))
+        os.system(f'pactl set-sink-volume {DEV_PA_NODES['game']} {default_device_volume}')
+        os.system(f'pactl set-sink-volume {DEV_PA_NODES['chat']} {virtual_device_volume}')
+        self.log.info(f'Applied chatmix to sinks: game={default_device_volume}, chat={virtual_device_volume}')
+
     async def listen_usb_endpoint(self, interface_endpoint: InterfaceEndpoint) -> None:
         try:
             # interface index of the USB HID for the ChatMix dial might differ from the interface number on the device itself
@@ -307,12 +327,17 @@ class ArctisManagerDaemon:
                 read_input = await asyncio.to_thread(self.device.read, self.addr, 64, timeout=1000)
                 device_state = self.device_manager.manage_input_data(read_input, interface_endpoint)
 
-                # These lines probably should be collapsed on a single 'for' loop
-                default_device_volume = "{}%".format(self._normalize_audio(device_state.game_volume, device_state.game_mix))
-                virtual_device_volume = "{}%".format(self._normalize_audio(device_state.chat_volume, device_state.chat_mix))
+                # Only re-apply the sink volumes when the packet actually carried a
+                # chatmix/volume update. Status packets (the 5s dongle refresh) must
+                # NOT rewrite the sinks: with an empty mix they would slam both sinks
+                # to the 100% default and wipe customized balances.
+                if device_state.mix_updated:
+                    # These lines probably should be collapsed on a single 'for' loop
+                    default_device_volume = "{}%".format(self._normalize_audio(device_state.game_volume, device_state.game_mix))
+                    virtual_device_volume = "{}%".format(self._normalize_audio(device_state.chat_volume, device_state.chat_mix))
 
-                os.system(f'pactl set-sink-volume {DEV_PA_NODES['game']} {default_device_volume}')
-                os.system(f'pactl set-sink-volume {DEV_PA_NODES['chat']} {virtual_device_volume}')
+                    os.system(f'pactl set-sink-volume {DEV_PA_NODES['game']} {default_device_volume}')
+                    os.system(f'pactl set-sink-volume {DEV_PA_NODES['chat']} {virtual_device_volume}')
 
                 # Propagate the device status to any registered listener
                 if device_state.device_status is not None:

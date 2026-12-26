@@ -17,7 +17,10 @@ class Arctis7PlusDevice(DeviceManager):
             # This probably needs some more work. Taken from original project.
             # see https://github.com/Sapd/HeadsetControl/blob/master/src/devices/steelseries_arctis_7_plus.c#L103
 
-            return DeviceState(data[1] / 100, data[2] / 100, 1, 1, DeviceStatus())
+            # mix_updated=True preserves the historical behavior: every packet
+            # on this endpoint re-applies the volumes (this device's packet
+            # handling is admittedly rough — see the note above).
+            return DeviceState(data[1] / 100, data[2] / 100, 1, 1, DeviceStatus(), mix_updated=True)
 
     def get_endpoint_addresses_to_listen(self) -> list[InterfaceEndpoint]:
         return [self.utility_guess_endpoint(7, 'in')]
